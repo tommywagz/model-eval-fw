@@ -275,6 +275,18 @@ def main(argv: Optional[List[str]] = None) -> int:
         action="store_true",
         help="Use direct CLI curl / Vertex REST method for prompting models without heavyweight SDKs",
     )
+    run_parser.add_argument(
+        "--skill",
+        dest="skills",
+        action="append",
+        default=None,
+        help="Optional Agent Skill ID or local path (directory or SKILL.md) to attach onto the evaluated model (repeatable)",
+    )
+    run_parser.add_argument(
+        "--compare-skills",
+        action="store_true",
+        help="Run an A/B Baseline (without skills) vs. Skill-Augmented comparison in the target environment",
+    )
 
     # `devbench harbor` subcommand
     harbor_parser = subparsers.add_parser(
@@ -366,6 +378,36 @@ def main(argv: Optional[List[str]] = None) -> int:
         default=None,
         help="Optional fixture override path",
     )
+    harbor_parser.add_argument(
+        "--skill",
+        dest="skills",
+        action="append",
+        default=None,
+        help="Optional Agent Skill ID or local path (directory or SKILL.md) to attach onto the evaluated model (repeatable)",
+    )
+    harbor_parser.add_argument(
+        "--compare-skills",
+        action="store_true",
+        help="Run an A/B Baseline (without skills) vs. Skill-Augmented comparison in the Harbor sandbox",
+    )
+
+    # `devbench skills` subcommand
+    skills_parser = subparsers.add_parser(
+        "skills",
+        help="List discovered local Agent Skills or register/remove custom skills for model evaluation",
+    )
+    skills_parser.add_argument(
+        "action",
+        nargs="?",
+        choices=["list", "register", "remove"],
+        default="list",
+        help="Skills action: 'list' (default), 'register', or 'remove'",
+    )
+    skills_parser.add_argument("--path", type=str, default=None, help="Local path to a skill directory or SKILL.md")
+    skills_parser.add_argument("--name", type=str, default=None, help="Skill name")
+    skills_parser.add_argument("--description", type=str, default=None, help="Skill description")
+    skills_parser.add_argument("--content", type=str, default=None, help="Inline SKILL.md markdown content")
+    skills_parser.add_argument("--id", dest="skill_id", type=str, default=None, help="Skill ID to remove")
 
     # `devbench tokens` subcommand
     tokens_parser = subparsers.add_parser(
@@ -571,6 +613,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                 require_container=args.require_podman,
                 output_dir=args.output_dir,
                 runs_dir=args.runs_dir,
+                skills=getattr(args, "skills", None),
+                compare_skills=getattr(args, "compare_skills", False),
             )
             Console().print_json(data=fw_harbor)
             return int(fw_harbor["exit_code"])
@@ -585,6 +629,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                 require_container=args.require_podman,
                 output_dir=args.output_dir,
                 runs_dir=args.runs_dir,
+                skills=getattr(args, "skills", None),
+                compare_skills=getattr(args, "compare_skills", False),
             )
             Console().print_json(data=suite_harbor)
             return int(suite_harbor["exit_code"])
@@ -599,9 +645,35 @@ def main(argv: Optional[List[str]] = None) -> int:
             output_dir=args.output_dir,
             runs_dir=args.runs_dir,
             fixtures_path=args.fixtures,
+            skills=getattr(args, "skills", None),
+            compare_skills=getattr(args, "compare_skills", False),
         )
         Console().print_json(data=job_res)
         return int(job_res["exit_code"])
+
+    if args.subcommand == "skills":
+        from devbench.skills import (
+            discover_local_skills,
+            register_custom_skill,
+            remove_custom_skill,
+        )
+
+        if args.action == "register":
+            spec = register_custom_skill(
+                name=args.name,
+                description=args.description,
+                content=args.content,
+                path=args.path,
+            )
+            Console().print_json(data={"success": True, "skill": spec.to_dict()})
+            return 0
+        if args.action == "remove":
+            removed = remove_custom_skill(args.skill_id or args.name or "")
+            Console().print_json(data={"success": True, "removed": removed})
+            return 0
+        skills_list = [s.to_summary_dict() for s in discover_local_skills()]
+        Console().print_json(data={"skills": skills_list, "total": len(skills_list)})
+        return 0
 
     if args.subcommand == "run":
         import os
@@ -686,6 +758,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                     no_cache=args.no_cache,
                     replay=args.replay,
                     dotenv_path=args.dotenv,
+                    skills=getattr(args, "skills", None),
+                    compare_skills=getattr(args, "compare_skills", False),
                 )
                 Console().print_json(data=fw_harbor)
                 return int(fw_harbor["exit_code"])
@@ -702,6 +776,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                     no_cache=args.no_cache,
                     replay=args.replay,
                     dotenv_path=args.dotenv,
+                    skills=getattr(args, "skills", None),
+                    compare_skills=getattr(args, "compare_skills", False),
                 )
                 Console().print_json(data=suite_harbor)
                 return int(suite_harbor["exit_code"])
@@ -718,6 +794,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                 replay=args.replay,
                 fixtures_path=args.fixtures,
                 dotenv_path=args.dotenv,
+                skills=getattr(args, "skills", None),
+                compare_skills=getattr(args, "compare_skills", False),
             )
             Console().print_json(data=sc_harbor)
             return int(sc_harbor["exit_code"])
@@ -748,6 +826,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                     critic_location=critic_location,
                     use_vertex=use_vertex,
                     auth_mode=auth_mode_val,
+                    skills=getattr(args, "skills", None),
+                    compare_skills=getattr(args, "compare_skills", False),
                 )
                 Console().print_json(data=fw_res)
                 return int(fw_res["exit_code"])
@@ -773,6 +853,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                     critic_location=critic_location,
                     use_vertex=use_vertex,
                     auth_mode=auth_mode_val,
+                    skills=getattr(args, "skills", None),
+                    compare_skills=getattr(args, "compare_skills", False),
                 )
                 Console().print_json(data=suite_res)
                 return int(suite_res["exit_code"])
@@ -798,35 +880,38 @@ def main(argv: Optional[List[str]] = None) -> int:
                 critic_location=critic_location,
                 use_vertex=use_vertex,
                 auth_mode=auth_mode_val,
+                skills=getattr(args, "skills", None),
+                compare_skills=getattr(args, "compare_skills", False),
             )
-            Console().print_json(
-                data={
-                    "run_id": result["run_id"],
-                    "scenario_id": result["scenario_id"],
-                    "suite_slug": result["suite_slug"],
-                    "model_alias": result["model_alias"],
-                    "execution_mode": result["execution_mode"],
-                    "passed": result["passed"],
-                    "duration_ms": result["duration_ms"],
-                    "duration_seconds": result["duration_seconds"],
-                    "total_tokens": result["total_tokens"],
-                    "estimated_cost_usd": result["token_usage"]["total_estimated_cost_usd"],
-                    "timing": result["timing"],
-                    "token_usage": result["token_usage"],
-                    "metrics_dict": result["metrics_dict"],
-                    "actor_critic_composite": (
-                        result["actor_critic_scores"]["composite_normalized_score"]
-                        if result.get("actor_critic_scores")
-                        else None
-                    ),
-                    "rubric_score": result.get("rubric_score"),
-                    "rubric_rating": result.get("rubric_rating"),
-                    "composite_score": result.get("composite_score"),
-                    "jev_evaluation": result.get("jev_evaluation"),
-                    "exit_code": result["exit_code"],
-                }
-
-            )
+            out_data = {
+                "run_id": result["run_id"],
+                "scenario_id": result["scenario_id"],
+                "suite_slug": result["suite_slug"],
+                "model_alias": result["model_alias"],
+                "execution_mode": result["execution_mode"],
+                "passed": result["passed"],
+                "duration_ms": result["duration_ms"],
+                "duration_seconds": result["duration_seconds"],
+                "total_tokens": result["total_tokens"],
+                "estimated_cost_usd": result["token_usage"]["total_estimated_cost_usd"],
+                "timing": result["timing"],
+                "token_usage": result["token_usage"],
+                "metrics_dict": result["metrics_dict"],
+                "actor_critic_composite": (
+                    result["actor_critic_scores"]["composite_normalized_score"]
+                    if result.get("actor_critic_scores")
+                    else None
+                ),
+                "rubric_score": result.get("rubric_score"),
+                "rubric_rating": result.get("rubric_rating"),
+                "composite_score": result.get("composite_score"),
+                "jev_evaluation": result.get("jev_evaluation"),
+                "attached_skills": result.get("attached_skills", []),
+                "exit_code": result["exit_code"],
+            }
+            if "skill_comparison" in result:
+                out_data["skill_comparison"] = result["skill_comparison"]
+            Console().print_json(data=out_data)
             return int(result["exit_code"])
         except VertexModelAccessError as exc:
             Console().print("\n[bold red]⚠️  GCP VERTEX AI MODEL ACCESS DENIED[/bold red]")

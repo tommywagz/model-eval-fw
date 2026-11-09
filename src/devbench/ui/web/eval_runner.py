@@ -157,6 +157,26 @@ def resolve_eval_request(payload: Dict[str, Any], gcp_snapshot: Dict[str, Any]) 
     else:
         critic_location = str(raw_critic_loc).strip()
 
+    # ---- Optional Attached Agent Skills & A/B Skill Comparison ----
+    from devbench.skills import resolve_attached_skills
+
+    raw_skills = payload.get("skills")
+    if raw_skills is None:
+        raw_skills = payload.get("attached_skills")
+    if isinstance(raw_skills, (str, dict)):
+        raw_skills = [raw_skills]
+    try:
+        resolved_skills = resolve_attached_skills(raw_skills or [])
+    except (FileNotFoundError, ValueError) as exc:
+        raise EvalRequestError(str(exc)) from exc
+
+    compare_skills = bool(payload.get("compare_skills", False))
+    if compare_skills and not resolved_skills:
+        warnings.append(
+            "A/B skill comparison was requested without any attached skills; running standard baseline assessment."
+        )
+        compare_skills = False
+
     return {
         "scenario_list": scenario_list,
         "scenario_id": scenario_list[0],
@@ -174,6 +194,9 @@ def resolve_eval_request(payload: Dict[str, Any], gcp_snapshot: Dict[str, Any]) 
         "environment_type": environment_type,
         "suite_name": payload.get("suite_name"),
         "candidate_override": payload.get("candidate_override"),
+        "skills": resolved_skills,
+        "attached_skills": [s.to_summary_dict() for s in resolved_skills],
+        "compare_skills": compare_skills,
         "warnings": warnings,
         "gcp_project_id": gcp_snapshot.get("project_id"),
         "gcp_location": gcp_snapshot.get("location"),
@@ -276,6 +299,7 @@ def build_test_metrics(
             "harbor_tasks_passed": harbor.get("tasks_passed"),
             "harbor_tasks_total": harbor.get("tasks_total"),
             "execution_backend": harbor.get("execution_backend") or ("harness_cli" if harness_run else "direct_model_client"),
+            "attached_skills": list(res.get("attached_skills") or []),
         }
     )
     return base
@@ -318,6 +342,8 @@ def summarize_report(per_test: List[Dict[str, Any]], req: Dict[str, Any], starte
         "critic_model": req.get("critic_model") or ("None (Deterministic Only)" if req.get("no_critics") else "Auto Cross-Evaluator"),
         "critic_location": req.get("critic_location"),
         "no_critics": req.get("no_critics", False),
+        "attached_skills": list(req.get("attached_skills") or []),
+        "compare_skills": bool(req.get("compare_skills", False)),
         "warnings": req["warnings"],
     }
 
@@ -330,9 +356,12 @@ def run_evaluation(
 ) -> None:
     """Execute every selected test and store progress + the final report in ``active_runs[run_id]``."""
     from devbench.harbor import run_harbor_scenario_job, run_harness_headless
+    from devbench.skills import compute_skill_comparison
 
     scenario_list: List[str] = req["scenario_list"]
     agent_type: str = req["agent_type"]
+    attached_skill_specs = list(req.get("skills") or [])
+    do_compare = bool(req.get("compare_skills", False) and attached_skill_specs)
     start_time = time.time()
     with runs_lock:
         active_runs[run_id] = {
@@ -352,6 +381,9 @@ def run_evaluation(
             "critic_model": req.get("critic_model") or ("None (Deterministic Only)" if req.get("no_critics") else "Auto Cross-Evaluator"),
             "critic_location": req.get("critic_location"),
             "no_critics": req.get("no_critics", False),
+            "attached_skills": list(req.get("attached_skills") or []),
+            "compare_skills": do_compare,
+            "skill_comparison": None,
             "internal_google_permissions": req["internal_google_permissions"],
             "warnings": req["warnings"],
             "status": "RUNNING",
@@ -364,91 +396,116 @@ def run_evaluation(
             "passed": None,
         }
 
+    def _run_one(sc_item: str, active_skills: Optional[List[Any]], work_sub: str) -> tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
+        t0 = time.perf_counter()
+        res: Optional[Dict[str, Any]] = None
+        harness_run: Optional[Dict[str, Any]] = None
+        error: Optional[str] = None
+        try:
+            candidate_override = req.get("candidate_override")
+            candidate_usage: Optional[Dict[str, Any]] = None
+            if req["run_harness_on_host"]:
+                model_entry = req["model_entry"]
+                harness_run = run_harness_headless(
+                    harness_id=agent_type,
+                    prompt=str(get_scenario_spec(sc_item)["prompt"]),
+                    model=model_entry,
+                    project_id=str(req["gcp_project_id"]),
+                    location=str(req["gcp_location"]),
+                    workdir=REPO_ROOT / "artifacts" / "harness_runs" / run_id / work_sub / sc_item,
+                    skills=active_skills,
+                )
+                candidate_override = harness_run["candidate_output"]
+                reported_cost = harness_run.get("reported_cost_usd")
+                candidate_usage = {
+                    "input_tokens": harness_run["input_tokens"],
+                    "output_tokens": harness_run["output_tokens"],
+                    "latency_ms": harness_run["latency_ms"],
+                    "reported_cost_usd": reported_cost,
+                    "estimated_cost_usd": reported_cost or 0.0,
+                }
+
+            if req["use_harbor"]:
+                res = run_harbor_scenario_job(
+                    scenario_id=sc_item,
+                    model_alias=req["model_alias"],
+                    mode=req["mode"],
+                    agent_type=agent_type,
+                    environment_type=req["environment_type"],
+                    candidate_override=candidate_override,
+                    candidate_usage=candidate_usage,
+                    critic_model=req.get("critic_model"),
+                    no_critics=req.get("no_critics", False),
+                    project_id=str(req["gcp_project_id"]),
+                    location=str(req["gcp_location"]),
+                    critic_project_id=req.get("critic_project_id"),
+                    critic_location=req.get("critic_location"),
+                    use_vertex=True,
+                    skills=active_skills,
+                )
+            else:
+                res = execute_scenario_run(
+                    scenario_id=sc_item,
+                    model_alias=req["model_alias"],
+                    mode=req["mode"],
+                    candidate_override=candidate_override,
+                    candidate_usage=candidate_usage,
+                    project_id=str(req["gcp_project_id"]),
+                    location=str(req["gcp_location"]),
+                    actor_project_id=req.get("actor_project_id"),
+                    actor_location=req.get("actor_location"),
+                    critic_project_id=req.get("critic_project_id"),
+                    critic_location=req.get("critic_location"),
+                    critic_model=req.get("critic_model"),
+                    no_critics=req.get("no_critics", False),
+                    use_vertex=True,
+                    skills=active_skills,
+                )
+        except Exception as ex:  # noqa: BLE001 - one failing test must not abort the suite
+            error = f"{type(ex).__name__}: {ex}"
+            from devbench.models.base import VertexModelAccessError
+
+            if isinstance(ex, VertexModelAccessError):
+                with runs_lock:
+                    active_runs[run_id]["model_access_error"] = ex.to_dict()
+
+        metrics = build_test_metrics(
+            scenario_id=sc_item,
+            res=res,
+            wall_seconds=time.perf_counter() - t0,
+            agent_type=agent_type,
+            harness_run=harness_run,
+            error=error,
+        )
+        return metrics, res
+
     per_test: List[Dict[str, Any]] = []
+    baseline_per_test: List[Dict[str, Any]] = []
     results: List[Dict[str, Any]] = []
     try:
         for idx, sc_item in enumerate(scenario_list):
+            if do_compare:
+                with runs_lock:
+                    active_runs[run_id]["current_phase"] = (
+                        f"baseline ({idx + 1}/{len(scenario_list)}): {sc_item} (without skills)"
+                    )
+                    active_runs[run_id]["completed_tests"] = idx
+                    active_runs[run_id]["elapsed_seconds"] = round(time.time() - start_time, 2)
+                base_metrics, _ = _run_one(sc_item, None, "baseline")
+                baseline_per_test.append(base_metrics)
+
             with runs_lock:
-                active_runs[run_id]["current_phase"] = f"running ({idx + 1}/{len(scenario_list)}): {sc_item}"
+                skill_note = " (with skills)" if attached_skill_specs else ""
+                active_runs[run_id]["current_phase"] = (
+                    f"running ({idx + 1}/{len(scenario_list)}): {sc_item}{skill_note}"
+                )
                 active_runs[run_id]["completed_tests"] = idx
                 active_runs[run_id]["elapsed_seconds"] = round(time.time() - start_time, 2)
 
-            t0 = time.perf_counter()
-            res: Optional[Dict[str, Any]] = None
-            harness_run: Optional[Dict[str, Any]] = None
-            error: Optional[str] = None
-            try:
-                candidate_override = req.get("candidate_override")
-                candidate_usage: Optional[Dict[str, Any]] = None
-                if req["run_harness_on_host"]:
-                    model_entry = req["model_entry"]
-                    harness_run = run_harness_headless(
-                        harness_id=agent_type,
-                        prompt=str(get_scenario_spec(sc_item)["prompt"]),
-                        model=model_entry,
-                        project_id=str(req["gcp_project_id"]),
-                        location=str(req["gcp_location"]),
-                        workdir=REPO_ROOT / "artifacts" / "harness_runs" / run_id / sc_item,
-                    )
-                    candidate_override = harness_run["candidate_output"]
-                    reported_cost = harness_run.get("reported_cost_usd")
-                    candidate_usage = {
-                        "input_tokens": harness_run["input_tokens"],
-                        "output_tokens": harness_run["output_tokens"],
-                        "latency_ms": harness_run["latency_ms"],
-                        "reported_cost_usd": reported_cost,
-                        "estimated_cost_usd": reported_cost or 0.0,
-                    }
-
-                if req["use_harbor"]:
-                    res = run_harbor_scenario_job(
-                        scenario_id=sc_item,
-                        model_alias=req["model_alias"],
-                        mode=req["mode"],
-                        agent_type=agent_type,
-                        environment_type=req["environment_type"],
-                        candidate_override=candidate_override,
-                        candidate_usage=candidate_usage,
-                        critic_model=req.get("critic_model"),
-                        no_critics=req.get("no_critics", False),
-                        project_id=str(req["gcp_project_id"]),
-                        location=str(req["gcp_location"]),
-                        critic_project_id=req.get("critic_project_id"),
-                        critic_location=req.get("critic_location"),
-                        use_vertex=True,
-                    )
-                else:
-                    res = execute_scenario_run(
-                        scenario_id=sc_item,
-                        model_alias=req["model_alias"],
-                        mode=req["mode"],
-                        candidate_override=candidate_override,
-                        candidate_usage=candidate_usage,
-                        project_id=str(req["gcp_project_id"]),
-                        location=str(req["gcp_location"]),
-                        actor_project_id=req.get("actor_project_id"),
-                        actor_location=req.get("actor_location"),
-                        critic_project_id=req.get("critic_project_id"),
-                        critic_location=req.get("critic_location"),
-                        critic_model=req.get("critic_model"),
-                        no_critics=req.get("no_critics", False),
-                        use_vertex=True,
-                    )
-            except Exception as ex:  # noqa: BLE001 - one failing test must not abort the suite
-                error = f"{type(ex).__name__}: {ex}"
-                from devbench.models.base import VertexModelAccessError
-
-                if isinstance(ex, VertexModelAccessError):
-                    with runs_lock:
-                        active_runs[run_id]["model_access_error"] = ex.to_dict()
-
-            metrics = build_test_metrics(
-                scenario_id=sc_item,
-                res=res,
-                wall_seconds=time.perf_counter() - t0,
-                agent_type=agent_type,
-                harness_run=harness_run,
-                error=error,
+            metrics, res = _run_one(
+                sc_item,
+                attached_skill_specs if attached_skill_specs else None,
+                "with_skills" if attached_skill_specs else "primary",
             )
             per_test.append(metrics)
             if res is not None:
@@ -458,11 +515,34 @@ def run_evaluation(
                 active_runs[run_id]["completed_tests"] = idx + 1
                 active_runs[run_id]["report"] = summarize_report(per_test, req, start_time)
 
+        skill_comparison = None
+        if do_compare and baseline_per_test:
+            skill_comparison = compute_skill_comparison(
+                baseline_rows=baseline_per_test,
+                skilled_rows=per_test,
+                skills=attached_skill_specs,
+                environment_info={
+                    "model_alias": req["model_alias"],
+                    "harness": agent_type,
+                    "harbor": req["use_harbor"],
+                    "environment_type": req["environment_type"] if req["use_harbor"] else "local_sandbox",
+                    "execution_mode": req["mode"],
+                    "gcp_project_id": req["gcp_project_id"],
+                },
+            )
+
         final = _aggregate(results, per_test, req)
         report = summarize_report(per_test, req, start_time)
+        if skill_comparison is not None:
+            final["skill_comparison"] = skill_comparison
+            report["skill_comparison"] = skill_comparison
+            report["baseline_test_results"] = baseline_per_test
         with runs_lock:
             active_runs[run_id].update(final)
             active_runs[run_id]["test_results"] = per_test
+            if skill_comparison is not None:
+                active_runs[run_id]["baseline_test_results"] = baseline_per_test
+                active_runs[run_id]["skill_comparison"] = skill_comparison
             active_runs[run_id]["report"] = report
             active_runs[run_id]["completed_tests"] = len(scenario_list)
             active_runs[run_id]["elapsed_seconds"] = round(time.time() - start_time, 2)
@@ -491,6 +571,8 @@ def _aggregate(results: List[Dict[str, Any]], per_test: List[Dict[str, Any]], re
         "harness": agent_type,
         "agent_harness": agent_type,
         "harness_spec": req["harness_spec"],
+        "attached_skills": list(req.get("attached_skills") or []),
+        "compare_skills": bool(req.get("compare_skills", False)),
         "internal_google_permissions": req["internal_google_permissions"],
         "gcp_project_id": req["gcp_project_id"],
         "gcp_location": req["gcp_location"],

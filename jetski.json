@@ -7,6 +7,12 @@
       "autoApprove": true,
       "worktree": false
     },
+    "ideator": {
+      "model": "gemini-3.8-flash-high",
+      "systemPromptFile": ".agents/instructions/ideator.md",
+      "autoApprove": true,
+      "worktree": true
+    },
     "creator": {
       "model": "opus-5.5-high",
       "systemPromptFile": ".agents/instructions/creator.md",
@@ -14,7 +20,7 @@
       "worktree": true
     },
     "tester": {
-      "model": "gemini-launch-candidate",
+      "model": "gemini-4-carbon-high",
       "systemPromptFile": ".agents/instructions/tester.md",
       "autoApprove": true,
       "worktree": true

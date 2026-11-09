@@ -3063,3 +3063,174 @@ textarea:focus, select:focus, input[type="text"]:focus {
     padding: 0.35rem 0.55rem;
   }
 }
+
+
+/* ==========================================================================
+   Step 3 (Optional): Attach Custom Agent Skills & A/B Comparison Styles
+   ========================================================================== */
+.skills-step-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: 1.15rem;
+  align-items: stretch;
+}
+
+@media (max-width: 980px) {
+  .skills-step-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.skills-catalog-panel,
+.skills-author-panel {
+  background: var(--bg-card, #ffffff);
+  border: 1px solid var(--border-color, #dadce0);
+  border-radius: 10px;
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-sm);
+}
+
+.skills-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--border-color, #dadce0);
+}
+
+.skills-checklist {
+  max-height: 310px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.skill-check-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color, #dadce0);
+  background: var(--bg-secondary, #f8f9fa);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.skill-check-row.attached {
+  background: var(--google-blue-soft, #e8f0fe);
+  border-color: var(--google-blue, #1a73e8);
+}
+
+.skill-check-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  flex: 1;
+  cursor: pointer;
+}
+
+.skill-check-desc {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  margin-top: 0.18rem;
+  line-height: 1.35;
+}
+
+.skill-inline-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.45rem 0 0.65rem 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.skill-inline-divider::before,
+.skill-inline-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-color, #dadce0);
+}
+
+.skill-ab-comparison-bar {
+  margin-top: 1rem;
+  padding: 0.85rem 1.1rem;
+  background: linear-gradient(90deg, rgba(26, 115, 232, 0.07) 0%, rgba(30, 142, 62, 0.06) 100%);
+  border: 1px solid var(--google-blue-border, #aecbfa);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.skill-ab-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+  min-width: 260px;
+}
+
+.skill-ab-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.skill-ab-sub {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  margin-top: 0.15rem;
+  line-height: 1.38;
+}
+
+.skill-comparison-panel {
+  margin: 1rem 0 1.15rem 0;
+  padding: 1rem 1.15rem;
+  border-radius: 10px;
+  border: 1px solid var(--google-blue-border, #aecbfa);
+  background: #f8fbff;
+}
+
+.skill-comparison-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.skill-comparison-deltas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 0.8rem;
+}
+
+.skill-delta-card {
+  background: #ffffff;
+  border: 1px solid var(--border-color, #dadce0);
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+}
+
+.skill-delta-positive {
+  color: var(--google-green, #1e8e3e);
+  font-weight: 600;
+}
+
+.skill-delta-negative {
+  color: var(--google-red, #d93025);
+  font-weight: 600;
+}

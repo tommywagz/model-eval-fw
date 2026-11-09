@@ -1169,6 +1169,23 @@ class devbenchRequestHandler(BaseHTTPRequestHandler):
             )
             return
 
+        if path == "/api/skills":
+            from devbench.skills import discover_local_skills
+
+            skills = discover_local_skills()
+            self._send_json(
+                {
+                    "skills": [s.to_dict() for s in skills],
+                    "counts": {
+                        "total": len(skills),
+                        "custom": sum(1 for s in skills if s.source in ("custom_inline", "local_path")),
+                        "discovered": sum(1 for s in skills if s.source in ("workspace", "local_discovered")),
+                        "templates": sum(1 for s in skills if s.source == "builtin_template"),
+                    },
+                }
+            )
+            return
+
         if path == "/api/scenarios":
             implemented_scenario_ids = {
                 "easy_deployment",
@@ -1500,6 +1517,48 @@ class devbenchRequestHandler(BaseHTTPRequestHandler):
             self._send_json({"success": True, "suite": custom_suite_entry})
             return
 
+        if path in ("/api/skills/register", "/api/skills/add"):
+            from devbench.skills import discover_local_skills, register_custom_skill
+
+            try:
+                spec = register_custom_skill(
+                    name=payload.get("name"),
+                    description=payload.get("description"),
+                    content=payload.get("content"),
+                    path=payload.get("path"),
+                )
+            except (FileNotFoundError, ValueError) as e:
+                self._send_error(str(e), status=400)
+                return
+            except Exception as e:  # noqa: BLE001
+                self._send_error(f"Failed to register custom skill: {e}", status=500)
+                return
+            self._send_json(
+                {
+                    "success": True,
+                    "skill": spec.to_dict(),
+                    "skills": [s.to_dict() for s in discover_local_skills()],
+                }
+            )
+            return
+
+        if path == "/api/skills/remove":
+            from devbench.skills import discover_local_skills, remove_custom_skill
+
+            skill_id = str(payload.get("skill_id") or payload.get("id") or "").strip()
+            if not skill_id:
+                self._send_error("Field 'skill_id' is required.", status=400)
+                return
+            removed = remove_custom_skill(skill_id)
+            self._send_json(
+                {
+                    "success": True,
+                    "removed": removed,
+                    "skills": [s.to_dict() for s in discover_local_skills()],
+                }
+            )
+            return
+
         if path == "/api/eval/run":
             from devbench.ui.web.eval_runner import (
                 EvalRequestError,
@@ -1540,6 +1599,8 @@ class devbenchRequestHandler(BaseHTTPRequestHandler):
                         "harbor": req["use_harbor"],
                         "environment_type": req["environment_type"] if req["use_harbor"] else "podman",
                         "internal_google_permissions": req["internal_google_permissions"],
+                        "attached_skills": req["attached_skills"],
+                        "compare_skills": req["compare_skills"],
                         "gcp_project_id": req["gcp_project_id"],
                         "gcp_location": req["gcp_location"],
                         "warnings": req["warnings"],

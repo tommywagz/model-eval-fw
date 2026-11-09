@@ -202,8 +202,15 @@ def run_harness_headless(
     location: str,
     workdir: Path,
     timeout_seconds: Optional[int] = None,
+    skills: Optional[List[Any]] = None,
 ) -> Dict[str, Any]:
     """Run the selected harness CLI non-interactively and return the candidate + usage."""
+    from devbench.skills import (
+        build_skills_prompt_prefix,
+        resolve_attached_skills,
+        stage_skills_into_workspace,
+    )
+
     canonical = normalize_agent_harness(harness_id)
     spec = detect_harness(get_agent_harness_spec(canonical))
     template = spec.get("headless_command")
@@ -211,6 +218,13 @@ def run_harness_headless(
         raise HarnessExecutionError(f"Harness '{canonical}' has no headless command configured.")
     if not spec.get("installed"):
         raise HarnessExecutionError(f"Harness '{spec['name']}' is not installed: {spec['install_status']}")
+
+    workdir.mkdir(parents=True, exist_ok=True)
+    resolved_skills = resolve_attached_skills(skills)
+    staged_skill_files = stage_skills_into_workspace(workdir, resolved_skills)
+    effective_prompt = (
+        build_skills_prompt_prefix(resolved_skills) + prompt if resolved_skills else prompt
+    )
 
     model_arg = harness_model_arg(canonical, model)
     argv: List[str] = []
@@ -227,13 +241,14 @@ def run_harness_headless(
             continue
         argv.append(
             part.replace("{binary}", str(spec["binary_path"]))
-            .replace("{prompt}", prompt)
+            .replace("{prompt}", effective_prompt)
             .replace("{model}", model_arg)
         )
 
-    workdir.mkdir(parents=True, exist_ok=True)
     timeout = int(timeout_seconds or os.environ.get("DEVBENCH_HARNESS_TIMEOUT", "900"))
     env = build_harness_env(project_id, location, model)
+    if resolved_skills:
+        env["DEVBENCH_ATTACHED_SKILLS"] = ",".join(s.id for s in resolved_skills)
     start = time.perf_counter()
     try:
         proc = subprocess.run(
@@ -259,17 +274,19 @@ def run_harness_headless(
 
     parsed = parse_harness_output(proc.stdout or "")
     if parsed["token_source"] == "estimated":
-        parsed["input_tokens"] = max(1, int(len(prompt.split()) * 1.3))
+        parsed["input_tokens"] = max(1, int(len(effective_prompt.split()) * 1.3))
         parsed["output_tokens"] = max(1, int(len(parsed["candidate_output"].split()) * 1.3))
     parsed.update(
         {
             "harness": canonical,
             "harness_name": spec["name"],
             "binary_path": spec["binary_path"],
-            "argv": [a if a != prompt else "<prompt>" for a in argv],
+            "argv": [a if a != effective_prompt else "<prompt>" for a in argv],
             "model_arg": model_arg,
             "latency_ms": latency_ms,
             "workdir": str(workdir),
+            "attached_skills": [s.to_summary_dict() for s in resolved_skills],
+            "staged_skill_files": staged_skill_files,
         }
     )
     return parsed

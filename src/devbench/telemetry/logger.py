@@ -45,6 +45,7 @@ class RunRecord:
     timing: Dict[str, Any] = field(default_factory=dict)
     token_usage: Dict[str, Any] = field(default_factory=dict)
     jev_evaluation: Dict[str, Any] = field(default_factory=dict)
+    attached_skills: List[Dict[str, Any]] = field(default_factory=list)
 
     def to_db_dict(self) -> Dict[str, Any]:
         """Return the core telemetry dictionary for JSONL and SQLite storage."""
@@ -71,6 +72,7 @@ class RunRecord:
             "metrics_dict": self.metrics_dict,
             "actor_critic_scores": self.actor_critic_scores,
             "jev_evaluation": self.jev_evaluation,
+            "attached_skills": self.attached_skills,
             "exit_code": int(self.exit_code),
             "trace_path": self.trace_path,
         }

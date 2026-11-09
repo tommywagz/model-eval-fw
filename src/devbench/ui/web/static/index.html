@@ -674,11 +674,134 @@
         </details>
       </section>
 
-      <!-- Step 3: Select Frontier Critic Model (Actor-Critic Review Panel) -->
-      <section class="studio-section" id="section-select-critic">
+      <!-- Step 3 (Optional): Attach Custom Skills to Evaluated Model -->
+      <section class="studio-section" id="section-attach-skills">
         <div class="section-header">
           <div class="section-header-left">
             <div class="step-badge" aria-label="Step 3">3</div>
+            <div>
+              <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
+                <h2>Attach Custom Agent Skills to Evaluated Model</h2>
+                <span class="badge badge-coding" style="font-size: 0.72rem;">Optional Step</span>
+              </div>
+              <p class="section-desc">Optionally mount one or more <strong>Agent Skills (<code>SKILL.md</code>)</strong> onto the Model in Question (MIQ) inside the selected harness and Harbor sandbox environment. Leave empty for a pure baseline run, or toggle <strong>A/B Skill Comparison</strong> to measure exact score, pass-rate, latency, and token differences.</p>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+            <button type="button" class="secondary-btn" id="refresh-skills-btn" onclick="fetchAvailableSkills()" title="Re-scan workspace and home skill directories" style="display: inline-flex; align-items: center; gap: 0.35rem;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor"/></svg>
+              <span>Re-scan Skills</span>
+            </button>
+            <div class="badge badge-recommended" id="active-skills-indicator">0 Skills Attached (Baseline)</div>
+          </div>
+        </div>
+
+        <div class="skills-step-layout">
+          <!-- Left Column: Discovered & Registered Skills Checklist -->
+          <div class="skills-catalog-panel">
+            <div class="skills-panel-header">
+              <span class="manifest-title" style="display: inline-flex; align-items: center; gap: 0.45rem;">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 2L4 7L12 12L20 7L12 2ZM4 12L12 17L20 12M4 17L12 22L20 17" stroke="#1a73e8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Available Skills Catalog</span>
+              </span>
+              <div style="display: flex; gap: 0.4rem;">
+                <button type="button" class="chip-btn" id="select-all-skills-btn" onclick="selectAllAvailableSkills()">Select All</button>
+                <button type="button" class="chip-btn" id="clear-skills-btn" onclick="clearAttachedSkills()">Clear (Pure Baseline)</button>
+              </div>
+            </div>
+
+            <div class="input-group" style="margin-bottom: 0.65rem;">
+              <input type="text" id="skills-filter-input" oninput="renderAvailableSkillsList()" placeholder="Filter discovered, workspace, or custom skills...">
+            </div>
+
+            <div class="standard-scenarios-checklist skills-checklist" id="available-skills-checklist">
+              <div class="loading-placeholder">Scanning local Agent Skills...</div>
+            </div>
+          </div>
+
+          <!-- Right Column: Add Custom Skill (Local Path, File Upload, or Inline SKILL.md) -->
+          <div class="skills-author-panel">
+            <div class="skills-panel-header">
+              <span class="manifest-title" style="display: inline-flex; align-items: center; gap: 0.45rem;">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z" fill="#1e8e3e"/>
+                </svg>
+                <span>Add Your Own Custom Skill</span>
+              </span>
+              <span class="badge badge-speed">Mounts into Sandbox &amp; Harness</span>
+            </div>
+
+            <!-- Option A: Load from Local Skill Folder or SKILL.md Path -->
+            <div class="input-group" style="margin-bottom: 0.75rem;">
+              <label for="custom-skill-path-input">Load from Local Skill Directory or <code>SKILL.md</code> Path</label>
+              <div style="display: flex; gap: 0.5rem;">
+                <input type="text" id="custom-skill-path-input" placeholder="/path/to/my-skill or ~/.gemini/skills/my-skill/SKILL.md" style="flex: 1;">
+                <button type="button" class="secondary-btn" id="load-skill-path-btn" onclick="registerSkillFromPath()" style="white-space: nowrap;">
+                  Load Path
+                </button>
+              </div>
+            </div>
+
+            <!-- Option B: Upload SKILL.md or Author Inline -->
+            <div class="skill-inline-divider">
+              <span>or upload / paste inline <code>SKILL.md</code> instructions</span>
+            </div>
+
+            <div class="form-row" style="margin-bottom: 0.55rem;">
+              <div class="input-group flex-1" style="margin-bottom: 0;">
+                <label for="custom-skill-name-input">Skill Name</label>
+                <input type="text" id="custom-skill-name-input" placeholder="e.g. cloud-run-iap-guardrails">
+              </div>
+              <div class="input-group flex-1" style="margin-bottom: 0;">
+                <label for="custom-skill-file-input">Import <code>.md</code> File (Optional)</label>
+                <input type="file" id="custom-skill-file-input" accept=".md,.txt,.markdown" onchange="handleSkillFileUpload(this)">
+              </div>
+            </div>
+
+            <div class="input-group" style="margin-bottom: 0.55rem;">
+              <label for="custom-skill-desc-input">Trigger / Capability Description</label>
+              <input type="text" id="custom-skill-desc-input" placeholder="When and why the evaluated model should apply this skill...">
+            </div>
+
+            <div class="input-group" style="margin-bottom: 0.65rem;">
+              <label for="custom-skill-content-input">Skill Instructions (<code>SKILL.md</code> Markdown)</label>
+              <textarea id="custom-skill-content-input" rows="4" placeholder="# Skill Instructions&#10;1. Enforce least-privilege IAM roles...&#10;2. Verify idempotent resource teardown..."></textarea>
+            </div>
+
+            <div class="action-row" style="justify-content: space-between; align-items: center;">
+              <span id="custom-skill-feedback" style="font-size: 0.78rem; color: var(--text-secondary);"></span>
+              <button type="button" class="primary-btn" id="add-inline-skill-btn" onclick="registerInlineSkill()" style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                <span>+ Register &amp; Attach Skill</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- A/B Skill Impact Comparison Toggle Bar -->
+        <div class="skill-ab-comparison-bar" id="skill-ab-comparison-bar">
+          <div class="skill-ab-left">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M9 3L5 6.99H8V14H10V6.99H13L9 3ZM16 17.01V10H14V17.01H11L15 21L19 17.01H16Z" fill="#1a73e8"/>
+            </svg>
+            <div>
+              <div class="skill-ab-title">Assess Skill Differences &amp; Environment Improvements (A/B Baseline Comparison)</div>
+              <div class="skill-ab-sub">When enabled with 1+ attached skills, devbench runs your test suite <strong>without skills (Baseline)</strong> and <strong>with your attached skills</strong> in the selected harness &amp; environment, reporting side-by-side score, pass-rate, latency, and token cost deltas.</div>
+            </div>
+          </div>
+          <label class="radio-label sandbox-toggle-label" style="font-size: 0.84rem; white-space: nowrap;">
+            <input type="checkbox" id="compare-skills-toggle" onchange="onToggleCompareSkills(this.checked)">
+            <span style="font-weight: 600;">Compare With vs. Without Skills</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Step 4: Select Frontier Critic Model (Actor-Critic Review Panel) -->
+      <section class="studio-section" id="section-select-critic">
+        <div class="section-header">
+          <div class="section-header-left">
+            <div class="step-badge" aria-label="Step 4">4</div>
             <div>
               <h2>Select Critic Model — Multi-Perspective Evaluator</h2>
               <p class="section-desc">Pick the frontier model that reviews and scores the MIQ's generated solution. If a model exceeds project quota (e.g. Claude Sonnet), switch to <strong>Gemini 3.8 Flash</strong> for high throughput or choose <strong>No LLM Critic</strong> to evaluate strictly via deterministic Jev assertions.</p>
@@ -744,11 +867,11 @@
         </div>
       </section>
 
-      <!-- Step 4: Use Case Definition & Custom Test Suite Builder -->
+      <!-- Step 5: Use Case Definition & Custom Test Suite Builder -->
       <section class="studio-section" id="section-use-case-suite">
         <div class="section-header">
           <div class="section-header-left">
-            <div class="step-badge">4</div>
+            <div class="step-badge">5</div>
             <div>
               <h2>Define Use Case &amp; Make Your Own Test Suite</h2>
               <p class="section-desc">Include <strong>all, some, one, or none</strong> of the pre-configured standard tests, and optionally add <strong>your own test scenarios</strong> (synthesized by the Argon Agent). A suite needs at least one test of either kind.</p>
@@ -887,11 +1010,11 @@
         </div>
       </section>
 
-      <!-- Step 5: Execution & Real-Time Telemetry -->
+      <!-- Step 6: Execution & Real-Time Telemetry -->
       <section class="studio-section" id="section-run-eval">
         <div class="section-header">
           <div class="section-header-left">
-            <div class="step-badge">5</div>
+            <div class="step-badge">6</div>
             <div>
               <h2>Run Assessment &amp; Live Telemetry</h2>
               <p class="section-desc">Execute the selected Frontier Model and Agent Harness against your Test Suite inside Harbor sandboxes with internal Google default permissions.</p>
@@ -1034,11 +1157,11 @@
         </div>
       </section>
 
-      <!-- Step 6: Insert Test Result into Git Repository -->
+      <!-- Step 7: Insert Test Result into Git Repository -->
       <section class="studio-section" id="repo-export-section" style="display: none;">
         <div class="section-header">
           <div class="section-header-left">
-            <div class="step-badge">6</div>
+            <div class="step-badge">7</div>
             <div>
               <h2>Insert Result into Existing Repository</h2>
               <p class="section-desc">Deliver the verified outcome (an Agent Skill, a GCP Workflow, or a Translated Codebase) directly into your Git repository.</p>
@@ -1138,6 +1261,9 @@
 
         <div class="report-summary-grid" id="eval-report-summary"></div>
 
+        <!-- Skill Impact & Environment Comparison Panel (populated when skills or A/B comparison active) -->
+        <div class="skill-comparison-panel" id="skill-comparison-panel" style="display: none;"></div>
+
         <div class="report-table-wrapper">
           <table class="report-table" id="eval-report-table">
             <thead>
@@ -1216,16 +1342,20 @@
         <span class="nav-step-dot dot-2">2</span>
         <span class="nav-label">Agent Harness</span>
       </button>
-      <button type="button" class="quick-nav-item" onclick="quickNavigateTo('section-select-critic')" data-target="section-select-critic" title="Step 3: Select Critic Model">
+      <button type="button" class="quick-nav-item" onclick="quickNavigateTo('section-attach-skills')" data-target="section-attach-skills" title="Step 3 (Optional): Attach Custom Skills to Evaluated Model">
         <span class="nav-step-dot dot-3">3</span>
+        <span class="nav-label">Add Skills</span>
+      </button>
+      <button type="button" class="quick-nav-item" onclick="quickNavigateTo('section-select-critic')" data-target="section-select-critic" title="Step 4: Select Critic Model">
+        <span class="nav-step-dot dot-4">4</span>
         <span class="nav-label">Critic Model</span>
       </button>
-      <button type="button" class="quick-nav-item" onclick="quickNavigateTo('section-use-case-suite')" data-target="section-use-case-suite" title="Step 4: Define Use Case & Build Suite">
-        <span class="nav-step-dot dot-4">4</span>
+      <button type="button" class="quick-nav-item" onclick="quickNavigateTo('section-use-case-suite')" data-target="section-use-case-suite" title="Step 5: Define Use Case & Build Suite">
+        <span class="nav-step-dot dot-5">5</span>
         <span class="nav-label">Define Use Case</span>
       </button>
-      <button type="button" class="quick-nav-item" onclick="quickNavigateTo('section-run-eval')" data-target="section-run-eval" title="Step 5: Run Assessment & Telemetry">
-        <span class="nav-step-dot dot-5">5</span>
+      <button type="button" class="quick-nav-item" onclick="quickNavigateTo('section-run-eval')" data-target="section-run-eval" title="Step 6: Run Assessment & Telemetry">
+        <span class="nav-step-dot dot-6">6</span>
         <span class="nav-label">Run Assessment</span>
       </button>
       <button type="button" class="quick-nav-item" onclick="quickNavigateTo('eval-report-section')" data-target="eval-report-section" title="Evaluation Report & Token Spend">

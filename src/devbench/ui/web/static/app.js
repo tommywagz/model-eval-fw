@@ -26,6 +26,9 @@ const state = {
   dropdownHarnesses: [],
   selectedHarnessId: "agy",
   internalGooglePermissions: null,
+  availableSkills: [],
+  selectedSkillIds: [],
+  compareSkills: false,
   allScenarios: [],
   customSuiteItems: [],
   activeScenarioId: "storage_operations",
@@ -225,6 +228,7 @@ async function initStudio() {
   await Promise.all([
     fetchModels(),
     fetchHarnesses(),
+    fetchAvailableSkills(),
     fetchScenarios(),
     fetchTokenTelemetry(),
     loadAuthStatus(),
@@ -1381,7 +1385,257 @@ function updateMiqTogglesSelection(modelId) {
 }
 
 // ============================================================================
-// Step 3: Select Frontier Critic Model (Actor-Critic Evaluation Panel)
+// Step 3 (Optional): Attach Custom Agent Skills & A/B Comparison
+// ============================================================================
+
+function getSkillSourceLabel(source) {
+  switch (source) {
+    case "custom_inline":
+      return { label: "Custom Inline", cls: "badge-speed" };
+    case "local_path":
+      return { label: "Local Path", cls: "badge-speed" };
+    case "workspace":
+      return { label: "Workspace Skill", cls: "badge-recommended" };
+    case "local_discovered":
+      return { label: "Local Skill", cls: "badge-recommended" };
+    case "builtin_template":
+    default:
+      return { label: "Starter Skill", cls: "badge-coding" };
+  }
+}
+
+async function fetchAvailableSkills() {
+  const container = document.getElementById("available-skills-checklist");
+  try {
+    const res = await fetch("/api/skills");
+    const data = await readJsonResponse(res);
+    state.availableSkills = data.skills || [];
+    const validIds = new Set(state.availableSkills.map((s) => s.id));
+    state.selectedSkillIds = state.selectedSkillIds.filter((id) => validIds.has(id));
+    renderAvailableSkillsList();
+    updateActiveSkillsIndicator();
+  } catch (err) {
+    console.error("Failed to fetch available skills:", err);
+    if (container) {
+      container.innerHTML = `<div class="muted" style="padding:0.5rem;">Could not load skills catalog: ${escapeHtml(err.message)}</div>`;
+    }
+  }
+}
+
+function renderAvailableSkillsList() {
+  const container = document.getElementById("available-skills-checklist");
+  if (!container) return;
+
+  const filterInput = document.getElementById("skills-filter-input");
+  const q = (filterInput ? filterInput.value : "").trim().toLowerCase();
+  const filtered = (state.availableSkills || []).filter((sk) => {
+    if (!q) return true;
+    return (
+      String(sk.name || "").toLowerCase().includes(q) ||
+      String(sk.id || "").toLowerCase().includes(q) ||
+      String(sk.description || "").toLowerCase().includes(q) ||
+      String(sk.source || "").toLowerCase().includes(q)
+    );
+  });
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="muted" style="padding: 0.65rem; font-size: 0.82rem;">No matching skills found. Add a local path or inline <code>SKILL.md</code> on the right.</div>`;
+    return;
+  }
+
+  const selectedSet = new Set(state.selectedSkillIds);
+  container.innerHTML = filtered
+    .map((sk) => {
+      const checked = selectedSet.has(sk.id);
+      const srcMeta = getSkillSourceLabel(sk.source);
+      const isRemovable = sk.source === "custom_inline" || sk.source === "local_path";
+      const filesTag =
+        Array.isArray(sk.companion_files) && sk.companion_files.length
+          ? `<span class="muted mono" style="font-size:0.7rem;">+${sk.companion_files.length} file${sk.companion_files.length > 1 ? "s" : ""}</span>`
+          : "";
+      return `
+        <div class="skill-check-row ${checked ? "attached" : ""}">
+          <label class="skill-check-main">
+            <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleAttachSkill('${escapeHtml(sk.id)}', this.checked)" style="margin-top: 0.2rem;">
+            <div style="flex: 1; min-width: 0;">
+              <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                <strong style="font-size: 0.86rem;">${escapeHtml(sk.name)}</strong>
+                <span class="badge ${srcMeta.cls}" style="font-size: 0.68rem;">${escapeHtml(srcMeta.label)}</span>
+                ${filesTag}
+              </div>
+              <div class="skill-check-desc">${escapeHtml(sk.description || "")}</div>
+            </div>
+          </label>
+          ${
+            isRemovable
+              ? `<button type="button" class="remove-suite-item-btn" onclick="removeCustomSkill('${escapeHtml(sk.id)}')" title="Remove custom skill">×</button>`
+              : ""
+          }
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function toggleAttachSkill(skillId, checked) {
+  const set = new Set(state.selectedSkillIds);
+  if (checked) {
+    set.add(skillId);
+  } else {
+    set.delete(skillId);
+  }
+  state.selectedSkillIds = Array.from(set);
+  renderAvailableSkillsList();
+  updateActiveSkillsIndicator();
+}
+
+function selectAllAvailableSkills() {
+  state.selectedSkillIds = (state.availableSkills || []).map((s) => s.id);
+  renderAvailableSkillsList();
+  updateActiveSkillsIndicator();
+}
+
+function clearAttachedSkills() {
+  state.selectedSkillIds = [];
+  renderAvailableSkillsList();
+  updateActiveSkillsIndicator();
+}
+
+function onToggleCompareSkills(checked) {
+  state.compareSkills = Boolean(checked);
+  updateActiveSkillsIndicator();
+}
+
+function updateActiveSkillsIndicator() {
+  const badge = document.getElementById("active-skills-indicator");
+  if (!badge) return;
+  const count = state.selectedSkillIds.length;
+  if (count === 0) {
+    badge.textContent = "0 Skills Attached (Baseline)";
+    badge.className = "badge badge-recommended";
+  } else {
+    const abText = state.compareSkills ? " • A/B Compare ON" : "";
+    badge.textContent = `${count} Skill${count > 1 ? "s" : ""} Attached${abText}`;
+    badge.className = "badge badge-speed";
+  }
+}
+
+function setCustomSkillFeedback(msg, isError = false) {
+  const el = document.getElementById("custom-skill-feedback");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.style.color = isError ? "var(--google-red, #d93025)" : "var(--google-green, #1e8e3e)";
+}
+
+function handleSkillFileUpload(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const text = String(reader.result || "");
+    const contentEl = document.getElementById("custom-skill-content-input");
+    const nameEl = document.getElementById("custom-skill-name-input");
+    if (contentEl) contentEl.value = text;
+    if (nameEl && !nameEl.value.trim()) {
+      const stem = file.name.replace(/\.(md|markdown|txt)$/i, "");
+      if (stem.toLowerCase() !== "skill") {
+        nameEl.value = stem;
+      }
+    }
+    setCustomSkillFeedback(`Loaded ${file.name} (${text.length} chars) — click "+ Register & Attach Skill".`);
+  };
+  reader.readAsText(file);
+}
+
+async function registerSkillFromPath() {
+  const pathInput = document.getElementById("custom-skill-path-input");
+  const rawPath = pathInput ? pathInput.value.trim() : "";
+  if (!rawPath) {
+    setCustomSkillFeedback("Enter a local skill directory or SKILL.md path first.", true);
+    return;
+  }
+  const btn = document.getElementById("load-skill-path-btn");
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch("/api/skills/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: rawPath }),
+    });
+    const data = await readJsonResponse(res);
+    state.availableSkills = data.skills || state.availableSkills;
+    if (data.skill && data.skill.id && !state.selectedSkillIds.includes(data.skill.id)) {
+      state.selectedSkillIds.push(data.skill.id);
+    }
+    if (pathInput) pathInput.value = "";
+    renderAvailableSkillsList();
+    updateActiveSkillsIndicator();
+    setCustomSkillFeedback(`Attached local skill '${data.skill.name}'.`);
+  } catch (err) {
+    setCustomSkillFeedback(err.message, true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function registerInlineSkill() {
+  const nameEl = document.getElementById("custom-skill-name-input");
+  const descEl = document.getElementById("custom-skill-desc-input");
+  const contentEl = document.getElementById("custom-skill-content-input");
+  const name = nameEl ? nameEl.value.trim() : "";
+  const description = descEl ? descEl.value.trim() : "";
+  const content = contentEl ? contentEl.value.trim() : "";
+
+  if (!content && !description) {
+    setCustomSkillFeedback("Provide SKILL.md instructions or a capability description.", true);
+    return;
+  }
+
+  const btn = document.getElementById("add-inline-skill-btn");
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch("/api/skills/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, description, content }),
+    });
+    const data = await readJsonResponse(res);
+    state.availableSkills = data.skills || state.availableSkills;
+    if (data.skill && data.skill.id && !state.selectedSkillIds.includes(data.skill.id)) {
+      state.selectedSkillIds.push(data.skill.id);
+    }
+    if (nameEl) nameEl.value = "";
+    if (descEl) descEl.value = "";
+    if (contentEl) contentEl.value = "";
+    renderAvailableSkillsList();
+    updateActiveSkillsIndicator();
+    setCustomSkillFeedback(`Registered & attached skill '${data.skill.name}'.`);
+  } catch (err) {
+    setCustomSkillFeedback(err.message, true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function removeCustomSkill(skillId) {
+  try {
+    const res = await fetch("/api/skills/remove", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ skill_id: skillId }),
+    });
+    const data = await readJsonResponse(res);
+    state.availableSkills = data.skills || state.availableSkills;
+    state.selectedSkillIds = state.selectedSkillIds.filter((id) => id !== skillId);
+    renderAvailableSkillsList();
+    updateActiveSkillsIndicator();
+  } catch (err) {
+    setCustomSkillFeedback(err.message, true);
+  }
+}
+
+// ============================================================================
+// Step 4: Select Frontier Critic Model (Actor-Critic Evaluation Panel)
 // ============================================================================
 
 const DEFAULT_CRITIC_OPTIONS = [
@@ -2093,6 +2347,8 @@ async function startEvaluation() {
         environment_type: environmentType,
         mode: mode,
         auth_mode: state.assessmentMode || "gcp",
+        skills: state.selectedSkillIds,
+        compare_skills: Boolean(state.compareSkills && state.selectedSkillIds.length > 0),
         async: true,
       }),
     });
@@ -2103,6 +2359,8 @@ async function startEvaluation() {
       model_alias: modelAlias,
       agent_harness: agentHarness,
       scenario_ids: scenarioIds,
+      attached_skills: initData.attached_skills || [],
+      compare_skills: initData.compare_skills || false,
       warnings: initData.warnings || [],
       test_results: [],
       completed_tests: 0,
@@ -2191,11 +2449,15 @@ function renderReport(data) {
   }
 
   const subtitle = document.getElementById("eval-report-subtitle");
+  const attachedSkills = report.attached_skills || data.attached_skills || [];
   if (subtitle) {
     const modelName = report.model_name || data.model_alias || state.selectedModelId;
     const harnessName = report.harness_name || data.agent_harness || state.selectedHarnessId;
     const where = report.gcp_project_id || data.gcp_project_id || state.gcpProject;
-    subtitle.innerHTML = `MIQ <strong>${escapeHtml(modelName)}</strong> hosted by <strong>${escapeHtml(harnessName)}</strong> • Project <code>${escapeHtml(where)}</code> • ${escapeHtml(report.execution_mode || data.execution_mode || "")} mode${report.harbor || data.harbor ? " • Harbor " + escapeHtml(report.environment_type || data.environment_type || "") : ""}`;
+    const skillsLabel = attachedSkills.length
+      ? ` • <strong>${attachedSkills.length} Skill${attachedSkills.length > 1 ? "s" : ""}</strong> (${attachedSkills.map((s) => escapeHtml(s.name || s.id)).join(", ")})`
+      : " • Baseline (0 Skills)";
+    subtitle.innerHTML = `MIQ <strong>${escapeHtml(modelName)}</strong> hosted by <strong>${escapeHtml(harnessName)}</strong> • Project <code>${escapeHtml(where)}</code> • ${escapeHtml(report.execution_mode || data.execution_mode || "")} mode${report.harbor || data.harbor ? " • Harbor " + escapeHtml(report.environment_type || data.environment_type || "") : ""}${skillsLabel}`;
   }
 
   const warningsBox = document.getElementById("eval-report-warnings");
@@ -2296,7 +2558,115 @@ function renderReport(data) {
       </tr>`
       : "";
   }
+  renderSkillComparisonPanel(data);
   state.lastReportData = data;
+}
+
+function renderSkillComparisonPanel(data) {
+  const panel = document.getElementById("skill-comparison-panel");
+  if (!panel) return;
+
+  const report = data.report || {};
+  const comparison = data.skill_comparison || report.skill_comparison || null;
+  const attached = report.attached_skills || data.attached_skills || [];
+
+  if (!comparison && (!attached || attached.length === 0)) {
+    panel.style.display = "none";
+    panel.innerHTML = "";
+    return;
+  }
+
+  panel.style.display = "block";
+  const skillChips = attached
+    .map((s) => `<span class="badge badge-recommended">${escapeHtml(s.name || s.id)}</span>`)
+    .join(" ");
+
+  if (!comparison) {
+    panel.innerHTML = `
+      <div class="skill-comparison-header" style="margin-bottom: 0;">
+        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+          <strong>Attached Skills Active in Environment:</strong>
+          ${skillChips}
+        </div>
+        <span class="muted" style="font-size: 0.78rem;">Tip: Toggle <em>Compare With vs. Without Skills</em> in Step 3 for an automatic A/B baseline delta table.</span>
+      </div>
+    `;
+    return;
+  }
+
+  const deltas = comparison.deltas || {};
+  const base = comparison.baseline || {};
+  const skilled = comparison.with_skills || {};
+  const verdict = comparison.verdict || "UNCHANGED";
+  const verdictCls = verdict === "IMPROVED" ? "badge-speed" : verdict === "REGRESSED" ? "badge-danger" : "badge-recommended";
+  const fmtSigned = (n, suffix = "", digits = 2) => {
+    const val = Number(n || 0);
+    const sign = val > 0 ? "+" : "";
+    return `${sign}${val.toFixed(digits)}${suffix}`;
+  };
+  const clsSigned = (n, higherIsBetter = true) => {
+    const val = Number(n || 0);
+    if (Math.abs(val) < 0.005) return "";
+    return (higherIsBetter ? val > 0 : val < 0) ? "skill-delta-positive" : "skill-delta-negative";
+  };
+
+  const scenarioRows = (comparison.per_scenario || [])
+    .map(
+      (row) => `
+      <tr>
+        <td><strong>${escapeHtml(row.scenario_name || row.scenario_id)}</strong></td>
+        <td><span class="badge ${row.baseline_status === "PASSED" ? "badge-speed" : "badge-danger"}">${escapeHtml(row.baseline_status)}</span></td>
+        <td><span class="badge ${row.skilled_status === "PASSED" ? "badge-speed" : "badge-danger"}">${escapeHtml(row.skilled_status)}</span></td>
+        <td class="mono">${Number(row.baseline_score || 0).toFixed(1)}% ➔ <strong>${Number(row.skilled_score || 0).toFixed(1)}%</strong> (<span class="${clsSigned(row.score_delta, true)}">${fmtSigned(row.score_delta, "%", 1)}</span>)</td>
+        <td class="mono">${Number(row.baseline_rubric_score || 0).toFixed(1)} ➔ <strong>${Number(row.skilled_rubric_score || 0).toFixed(1)}</strong> / 5</td>
+        <td class="mono">${fmtSigned(row.wall_seconds_delta, " s", 2)}</td>
+        <td class="mono">${row.tokens_delta >= 0 ? "+" : ""}${fmtInt(row.tokens_delta)} tok</td>
+      </tr>`
+    )
+    .join("");
+
+  panel.innerHTML = `
+    <div class="skill-comparison-header">
+      <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
+        <strong>Skill Impact &amp; Environment A/B Comparison</strong>
+        <span class="badge ${verdictCls}">${escapeHtml(verdict)}</span>
+        ${skillChips}
+      </div>
+      <span class="muted mono" style="font-size: 0.76rem;">Baseline (0 skills) vs. With Attached Skills</span>
+    </div>
+    <div class="skill-comparison-deltas">
+      <div class="skill-delta-card">
+        <div class="report-summary-label">Pass Rate Δ</div>
+        <div class="report-summary-value ${clsSigned(deltas.pass_rate_delta, true)}">${fmtSigned(deltas.pass_rate_delta, "%", 1)}</div>
+        <div class="report-summary-sub">${Number(base.pass_rate || 0).toFixed(0)}% base ➔ ${Number(skilled.pass_rate || 0).toFixed(0)}% skilled</div>
+      </div>
+      <div class="skill-delta-card">
+        <div class="report-summary-label">Avg Score Δ</div>
+        <div class="report-summary-value ${clsSigned(deltas.score_delta, true)}">${fmtSigned(deltas.score_delta, "%", 1)}</div>
+        <div class="report-summary-sub">${Number(base.avg_score || 0).toFixed(1)}% base ➔ ${Number(skilled.avg_score || 0).toFixed(1)}% skilled</div>
+      </div>
+      <div class="skill-delta-card">
+        <div class="report-summary-label">Rubric Δ</div>
+        <div class="report-summary-value ${clsSigned(deltas.rubric_delta, true)}">${fmtSigned(deltas.rubric_delta, " / 5", 2)}</div>
+        <div class="report-summary-sub">${Number(base.avg_rubric_score || 0).toFixed(2)} ➔ ${Number(skilled.avg_rubric_score || 0).toFixed(2)}</div>
+      </div>
+      <div class="skill-delta-card">
+        <div class="report-summary-label">Latency Δ</div>
+        <div class="report-summary-value ${clsSigned(deltas.wall_seconds_delta, false)}">${fmtSigned(deltas.wall_seconds_delta, " s", 2)}</div>
+        <div class="report-summary-sub">${Number(base.total_wall_seconds || 0).toFixed(2)}s ➔ ${Number(skilled.total_wall_seconds || 0).toFixed(2)}s</div>
+      </div>
+      <div class="skill-delta-card">
+        <div class="report-summary-label">Token / Spend Δ</div>
+        <div class="report-summary-value">${deltas.tokens_delta >= 0 ? "+" : ""}${fmtInt(deltas.tokens_delta)} tok</div>
+        <div class="report-summary-sub">Cost Δ: ${deltas.cost_delta_usd >= 0 ? "+" : ""}${fmtUsd(deltas.cost_delta_usd)}</div>
+      </div>
+    </div>
+    ${
+      scenarioRows
+        ? `<div class="report-table-wrapper"><table class="report-table"><thead><tr><th>Scenario</th><th>Baseline</th><th>With Skills</th><th>Score (Base ➔ Skilled)</th><th>Rubric</th><th>Time Δ</th><th>Token Δ</th></tr></thead><tbody>${scenarioRows}</tbody></table></div>`
+        : ""
+    }
+  `;
 }
 
 function _downloadBlob(filename, content, type) {
@@ -2316,7 +2686,16 @@ function downloadReportJson() {
   if (!data) return;
   _downloadBlob(
     `devbench-report-${data.run_id || "run"}.json`,
-    JSON.stringify({ report: data.report || {}, test_results: data.test_results || [] }, null, 2),
+    JSON.stringify(
+      {
+        report: data.report || {},
+        test_results: data.test_results || [],
+        attached_skills: data.attached_skills || (data.report && data.report.attached_skills) || [],
+        skill_comparison: data.skill_comparison || (data.report && data.report.skill_comparison) || null,
+      },
+      null,
+      2
+    ),
     "application/json"
   );
 }
@@ -2605,6 +2984,7 @@ function initQuickNavScrollSpy() {
     "gcp-config-panel",
     "section-select-models",
     "section-select-harness",
+    "section-attach-skills",
     "section-select-critic",
     "section-use-case-suite",
     "section-run-eval",

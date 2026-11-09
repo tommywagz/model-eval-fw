@@ -246,6 +246,18 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Use direct CLI curl / Vertex REST method for prompting models without heavyweight SDKs",
     )
+    parser.add_argument(
+        "--skill",
+        dest="skills",
+        action="append",
+        default=None,
+        help="Optional Agent Skill ID or local path (directory or SKILL.md) to attach onto the evaluated model (repeatable)",
+    )
+    parser.add_argument(
+        "--compare-skills",
+        action="store_true",
+        help="Run an A/B Baseline (without skills) vs. Skill-Augmented comparison in the target environment",
+    )
     return parser
 
 
@@ -397,6 +409,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                 cache_dir=args.cache_dir,
                 dotenv_path=args.dotenv,
                 tokens_script_path=args.tokens_script,
+                skills=args.skills,
+                compare_skills=args.compare_skills,
             )
             print(json.dumps(fw_harbor, indent=2))
             return int(fw_harbor["exit_code"])
@@ -417,6 +431,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                 cache_dir=args.cache_dir,
                 dotenv_path=args.dotenv,
                 tokens_script_path=args.tokens_script,
+                skills=args.skills,
+                compare_skills=args.compare_skills,
             )
             print(json.dumps(suite_harbor, indent=2))
             return int(suite_harbor["exit_code"])
@@ -437,6 +453,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             cache_dir=args.cache_dir,
             dotenv_path=args.dotenv,
             tokens_script_path=args.tokens_script,
+            skills=args.skills,
+            compare_skills=args.compare_skills,
         )
         print(json.dumps(sc_harbor, indent=2))
         return int(sc_harbor["exit_code"])
@@ -465,6 +483,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                 critic_location=args.critic_location,
                 use_vertex=use_vertex,
                 auth_mode=auth_mode,
+                skills=args.skills,
+                compare_skills=args.compare_skills,
             )
             print(json.dumps(fw_result, indent=2))
             return int(fw_result["exit_code"])
@@ -491,6 +511,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                 critic_location=args.critic_location,
                 use_vertex=use_vertex,
                 auth_mode=auth_mode,
+                skills=args.skills,
+                compare_skills=args.compare_skills,
             )
             print(json.dumps(suite_result, indent=2))
             return int(suite_result["exit_code"])
@@ -517,6 +539,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             critic_location=args.critic_location,
             use_vertex=use_vertex,
             auth_mode=auth_mode,
+            skills=args.skills,
+            compare_skills=args.compare_skills,
         )
 
         summary = {
@@ -544,9 +568,12 @@ def main(argv: Optional[List[str]] = None) -> int:
             "composite_score": result.get("composite_score", result.get("rubric_score", 3.0)),
             "rubric_rating": result.get("rubric_rating", "Acceptable / Functional"),
             "jev_evaluation": result.get("jev_evaluation"),
+            "attached_skills": result.get("attached_skills", []),
             "exit_code": result["exit_code"],
             "trace_path": result["trace_path"],
         }
+        if "skill_comparison" in result:
+            summary["skill_comparison"] = result["skill_comparison"]
         print(json.dumps(summary, indent=2))
         return int(result["exit_code"])
     except VertexModelAccessError as exc:
