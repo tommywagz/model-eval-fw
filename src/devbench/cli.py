@@ -913,6 +913,9 @@ def main(argv: Optional[List[str]] = None) -> int:
                 "system1_evaluation": result.get("system1_evaluation"),
                 "jev_evaluation": result.get("jev_evaluation"),  # DEPRECATED alias
                 "attached_skills": result.get("attached_skills", []),
+                "grading": {
+                    k: v for k, v in (result.get("grading") or {}).items() if k != "suite_result"
+                },
                 "exit_code": result["exit_code"],
             }
             if "skill_comparison" in result:

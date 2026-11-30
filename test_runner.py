@@ -558,6 +558,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             "replayed": result["replayed"],
             "cached": result["cached"],
             "teardown_verified": result["teardown_verified"],
+            "grading": {
+                k: v for k, v in (result.get("grading") or {}).items() if k != "suite_result"
+            },
             "latency_ms": result["latency_ms"],
             "duration_ms": result["duration_ms"],
             "duration_seconds": result["duration_seconds"],
