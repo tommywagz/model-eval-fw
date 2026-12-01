@@ -290,7 +290,10 @@ def execute_vertex_rest_prompt(
         text = "".join(p.get("text", "") for p in parts)
         usage = resp_body.get("usageMetadata") or {}
         in_tok = int(usage.get("promptTokenCount", len(prompt.split())))
-        out_tok = int(usage.get("candidatesTokenCount", len(text.split())))
+        # Thinking tokens are billed as output and count against max_output_tokens.
+        out_tok = int(usage.get("candidatesTokenCount", len(text.split()))) + int(
+            usage.get("thoughtsTokenCount", 0)
+        )
         finish = str(first.get("finishReason", "STOP"))
     elif pub == "anthropic":
         content_blocks = resp_body.get("content") or []
