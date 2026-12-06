@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Dict
 
 import pytest
 import yaml
@@ -92,3 +92,27 @@ def test_truncated_answers_are_flagged(
     )
     assert res["grading"]["candidate_finish_reason"] == finish_reason
     assert res["grading"]["candidate_truncated"] is truncated
+
+
+def test_live_requests_wait_long_enough_for_thinking_models(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(vertex_rest.REQUEST_TIMEOUT_ENV, raising=False)
+    assert vertex_rest.resolve_request_timeout() >= 300
+    seen = {}
+
+    def fake_urlopen(req: Any, timeout: float) -> Dict[str, Any]:
+        seen["timeout"] = timeout
+        return {"candidates": [{"content": {"parts": [{"text": "ok"}]}, "finishReason": "STOP"}], "usageMetadata": {}}
+
+    monkeypatch.setattr(vertex_rest, "_urlopen_with_retry", fake_urlopen)
+    vertex_rest.execute_vertex_rest_prompt(
+        model_name="gemini-3.5-flash", prompt="task", project_id="p", location="global", access_token="t"
+    )
+    assert seen["timeout"] == vertex_rest.DEFAULT_REQUEST_TIMEOUT_SECONDS
+
+
+def test_request_timeout_can_be_overridden(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(vertex_rest.REQUEST_TIMEOUT_ENV, "900")
+    assert vertex_rest.resolve_request_timeout() == 900.0
+    assert vertex_rest.resolve_request_timeout(30) == 30.0
+    monkeypatch.setenv(vertex_rest.REQUEST_TIMEOUT_ENV, "not-a-number")
+    assert vertex_rest.resolve_request_timeout() == vertex_rest.DEFAULT_REQUEST_TIMEOUT_SECONDS
