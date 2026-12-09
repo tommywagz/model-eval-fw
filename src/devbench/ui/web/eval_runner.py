@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from devbench.critics.decision1 import system1_critic_descriptor
+from devbench.critics.decision1 import resolve_system1_connection, system1_critic_descriptor
 from devbench.critics.evaluator import SYSTEM1_CRITIC_ALIAS, SYSTEM1_CRITIC_DISPLAY_NAME
 from devbench.scenarios.runner import (
     SCENARIO_CATALOG,
@@ -191,6 +191,13 @@ def resolve_eval_request(payload: Dict[str, Any], gcp_snapshot: Dict[str, Any]) 
         )
         compare_skills = False
 
+    # System 1 inherits the MIQ connection unless the documented SYSTEM1_* overrides divert it, so the
+    # run-level fields always agree with the connection reported in system1_evaluation.telemetry.
+    system1_project_id, system1_location = resolve_system1_connection(
+        payload.get("actor_project_id") or gcp_snapshot.get("project_id"),
+        payload.get("actor_location") or gcp_snapshot.get("location"),
+    )
+
     return {
         "scenario_list": scenario_list,
         "scenario_id": scenario_list[0],
@@ -203,11 +210,11 @@ def resolve_eval_request(payload: Dict[str, Any], gcp_snapshot: Dict[str, Any]) 
         "auth_mode": auth_mode,
         "client_auth_mode": resolve_client_auth_mode(auth_mode),
         # System 1 baseline critic: Gemini Decision 1 on Vertex AI, connected exactly like the MIQ
-        # (same linked GCP project, location and auth mode).
+        # (same linked GCP project, location and auth mode) unless SYSTEM1_PROJECT_ID / SYSTEM1_LOCATION are set.
         "system1_critic_model": SYSTEM1_CRITIC_ALIAS,
         "system1_critic": system1_critic_descriptor(),
-        "system1_project_id": payload.get("actor_project_id") or gcp_snapshot.get("project_id"),
-        "system1_location": payload.get("actor_location") or gcp_snapshot.get("location"),
+        "system1_project_id": system1_project_id,
+        "system1_location": system1_location,
         "agent_type": agent_type,
         "harness_spec": harness_spec,
         "run_harness_on_host": bool(mode == "live" and host_harness and harness_spec.get("installed")),

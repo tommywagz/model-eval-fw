@@ -615,7 +615,8 @@ def execute_scenario_run(
 
     # 4. System 1 Baseline Critic: Gemini Decision 1 via Vertex AI.
     #    Connected exactly like the MIQ above: same Model Factory path, GCP project, location,
-    #    use_vertex and auth_mode (override via SYSTEM1_PROJECT_ID / SYSTEM1_LOCATION if needed).
+    #    use_vertex and auth_mode. The documented SYSTEM1_PROJECT_ID / SYSTEM1_LOCATION overrides take
+    #    precedence over this inherited connection (resolved in Decision1Critic).
     with test_timer.phase("system1_evaluation"):
         system1_orchestrator = System1Orchestrator(
             mode=mode,
