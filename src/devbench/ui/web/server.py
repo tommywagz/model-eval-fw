@@ -511,18 +511,21 @@ def build_critic_config(snapshot: Optional[Dict[str, Any]] = None) -> Dict[str, 
 
     * ``system1_critic`` — the canonical System 1 baseline critic, Gemini Decision 1 on Vertex AI. It is
       always active and is connected exactly like the selected MIQ (same linked project / location /
-      auth mode), so ``project_id`` / ``location`` mirror the linked GCP project.
+      auth mode), so ``project_id`` / ``location`` mirror the linked GCP project — unless the documented
+      ``SYSTEM1_PROJECT_ID`` / ``SYSTEM1_LOCATION`` overrides divert it, in which case they report the
+      connection System 1 actually uses.
     * ``critic_options`` — selectable System 2 (Actor-Critic panel) reviewers; ``none`` skips System 2
       only (System 1 still grades every run).
     """
-    from devbench.critics.decision1 import system1_critic_descriptor
+    from devbench.critics.decision1 import resolve_system1_connection, system1_critic_descriptor
 
     snap = snapshot or {}
     system1 = system1_critic_descriptor()
+    system1_project, system1_location = resolve_system1_connection(snap.get("project_id"), snap.get("location"))
     system1.update(
         {
-            "project_id": snap.get("project_id"),
-            "location": snap.get("location"),
+            "project_id": system1_project,
+            "location": system1_location,
             "connection": "Vertex AI via devbench Model Factory (same path as MIQs)",
             "always_on": True,
         }
