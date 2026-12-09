@@ -338,10 +338,33 @@ models:
       max_output_tokens: 4096
       seed: 42
 
-  # Non-Assessed Actor-Critic Panel Models
+  # ============================================================================
+  # System 1 Baseline Critic: Gemini Decision 1 on Vertex AI
+  # Canonical System 1 grader of candidate (MIQ) implementations. Connected exactly like
+  # assessed MIQs (provider vertex_genai -> VertexGenAIClient via get_model_client), honoring the
+  # runtime GCP project_id / location / ADC / auth_mode. Replaces the legacy Jev heuristic suite.
+  # Model ID override: GEMINI_DECISION_1_MODEL_NAME or SYSTEM1_CRITIC_MODEL (Vertex publisher model ID).
+  # ============================================================================
+  gemini-decision-1:
+    provider: "vertex_genai"
+    model_name: "gemini-decision-1"
+    project_id: "devbench-eval-sandbox"
+    location: "global"
+    role: "critic"
+    system: "system1"
+    display_name: "Gemini Decision 1 (Vertex AI)"
+    cost_per_1k_input_usd: 0.00050
+    cost_per_1k_output_usd: 0.00200
+    generation_defaults:
+      temperature: 0.0
+      max_output_tokens: 4096
+      top_p: 0.95
+      seed: 42
+
+  # Non-Assessed Actor-Critic Panel Models (System 2)
   # NOTE: Open-weight critic models requiring dedicated provisioned throughput GPU endpoints
   # (Qwen 2.5 72B, MiniMax, Kimi K) have been superseded by:
-  # 1. Deterministic Jev Evaluation (Jev-Noul, Jev-Classification, Jev-Confidence Vector)
+  # 1. System 1 baseline grading via Gemini Decision 1 on Vertex AI (formerly deterministic Jev)
   # 2. Dynamic Serverless Frontier Cross-Evaluation: evaluates candidate models against a frontier model
   #    strictly DIFFERENT from the candidate under test (e.g. Claude 4.6 Sonnet reviews Gemini,
   #    Gemini 3.5 Flash reviews Claude) using serverless pay-per-token APIs without provisioned throughput.

@@ -17,6 +17,22 @@ from devbench.telemetry.cache import CriticCache, compute_artifact_hash
 INVARIANCE_TEMPERATURE: float = 0.0
 INVARIANCE_SEED: int = 42
 
+# ---------------------------------------------------------------------------
+# Canonical System 1 baseline critic
+# ---------------------------------------------------------------------------
+#: Gemini Decision 1 on Vertex AI is the canonical System 1 baseline critic across devbench.
+#: It is resolved through the Model Factory exactly like assessed MIQs (``get_model_client``) and
+#: replaces the legacy deterministic Jev suite. System 2 (the multi-perspective Actor-Critic panel
+#: below) remains a cross-model frontier review layered on top of the System 1 grade.
+SYSTEM1_CRITIC_ALIAS: str = "gemini-decision-1"
+SYSTEM1_CRITIC_DISPLAY_NAME: str = "Gemini Decision 1 (Vertex AI)"
+SYSTEM1_CRITIC_PROVIDER: str = "vertex_genai"
+
+
+def resolve_system1_critic_alias() -> str:
+    """Return the registry alias of the canonical System 1 baseline critic (``gemini-decision-1``)."""
+    return SYSTEM1_CRITIC_ALIAS
+
 
 class CriticEvaluation(BaseModel):
     """Structured Pydantic output contract for every individual Actor-Critic review."""
@@ -51,6 +67,7 @@ class PanelEvaluationSummary(BaseModel):
     total_tokens: int = 0
     total_estimated_cost_usd: float = 0.0
     total_latency_ms: float = 0.0
+    system1_baseline_critic: str = SYSTEM1_CRITIC_ALIAS
 
     def to_telemetry_dict(self) -> Dict[str, Any]:
         return {
@@ -59,6 +76,7 @@ class PanelEvaluationSummary(BaseModel):
             "invariance_controls": self.invariance_controls,
             "anomaly_count": self.anomaly_count,
             "passed_threshold": self.passed_threshold,
+            "system1_baseline_critic": self.system1_baseline_critic,
             "total_input_tokens": int(self.total_input_tokens),
             "total_output_tokens": int(self.total_output_tokens),
             "total_tokens": int(self.total_tokens),

@@ -60,6 +60,79 @@ def _build_side_by_side_diff_table(
     return table
 
 
+def _build_system1_table(s1_data: Dict[str, Any]) -> Table:
+    """Render the System 1 (Gemini Decision 1 via Vertex AI) grading breakdown."""
+    score_val = int(s1_data.get("rubric_score", 0) or 0)
+    weight = float(s1_data.get("difficulty_weight", 0.3) or 0.0)
+    critic_label = s1_data.get("critic_display_name") or "Gemini Decision 1 (Vertex AI)"
+    source = s1_data.get("grading_source", "gemini-decision-1")
+    source_note = "" if source == "gemini-decision-1" else f" | [bold red]{source}[/bold red]"
+    table = Table(
+        title=(
+            f"System 1 Baseline Critic: {critic_label} | Rubric Score: {score_val}/5 "
+            f"({s1_data.get('rubric_rating', '')}) | Difficulty: {s1_data.get('difficulty', 'Medium')} "
+            f"(weight {weight:.0%}) | Weighted: {float(s1_data.get('weighted_score', 0.0) or 0.0):.2f}{source_note}"
+        ),
+        expand=True,
+        show_lines=True,
+    )
+    table.add_column("Field", style="bold cyan", width=24)
+    table.add_column("Value", ratio=3)
+
+    score_style = "bold green" if score_val >= 4 else ("bold yellow" if score_val == 3 else "bold red")
+    passed = bool(s1_data.get("passed", False))
+    table.add_row("Critic Model", f"[bold magenta]{s1_data.get('critic_model', 'gemini-decision-1')}[/bold magenta] (provider: {s1_data.get('critic_provider', 'vertex_genai')})")
+    table.add_row(
+        "Verdict",
+        Text(
+            f"{score_val} / 5 — {s1_data.get('rubric_rating', '')} | normalized {float(s1_data.get('normalized_score', 0.0) or 0.0):.1f}% | "
+            + ("PASS" if passed else "FAIL"),
+            style=score_style,
+        ),
+    )
+    table.add_row("Reasoning", str(s1_data.get("reasoning", "") or "—"))
+
+    checks = s1_data.get("checks_evaluated") or []
+    check_lines = [
+        f"{'[green]✔[/green]' if c.get('passed') else '[red]✘[/red]'} {c.get('name', 'check')}"
+        + (f" [dim]— {c.get('detail')}[/dim]" if c.get("detail") else "")
+        for c in checks
+        if isinstance(c, dict)
+    ]
+    table.add_row(f"Checks Evaluated ({len(check_lines)})", "\n".join(check_lines) if check_lines else "None")
+
+    anomalies = s1_data.get("detected_anomalies") or []
+    table.add_row("Detected Anomalies", "\n".join(f"• {a}" for a in anomalies) if anomalies else "None")
+
+    metrics = s1_data.get("target_metrics") or {}
+    table.add_row(
+        "Observed Target Metrics",
+        "\n".join(f"{k}: {float(v):.1f}%" for k, v in metrics.items()) if metrics else "None",
+    )
+
+    tel = s1_data.get("telemetry") or {}
+    table.add_row(
+        "Telemetry",
+        (
+            f"tokens={int(tel.get('total_tokens', 0) or 0)} (in={int(tel.get('input_tokens', 0) or 0)}, "
+            f"out={int(tel.get('output_tokens', 0) or 0)}) | cost=${float(tel.get('estimated_cost_usd', 0.0) or 0.0):.6f} | "
+            f"latency={float(tel.get('latency_ms', 0.0) or 0.0):.1f} ms | cached={bool(tel.get('cached', False))} | "
+            f"mode={tel.get('execution_mode', 'mock')} | project={tel.get('project_id')} | location={tel.get('location')}"
+        ),
+    )
+    inv = s1_data.get("invariance_controls") or {}
+    if inv:
+        table.add_row("Invariance Controls", f"temperature={inv.get('temperature')} | seed={inv.get('seed')}")
+    if s1_data.get("error"):
+        err = s1_data["error"]
+        table.add_row(
+            "[bold red]Error[/bold red]",
+            f"{err.get('stage', '')}: {err.get('error_type', '')} — {err.get('message', '')}"
+            + (f"\n[dim]{err.get('remediation')}[/dim]" if err.get("remediation") else ""),
+        )
+    return table
+
+
 def render_run_inspection(
     run_data: Dict[str, Any],
     console: Optional[Console] = None,
@@ -230,45 +303,10 @@ def render_run_inspection(
 
     out_console.print(ac_table)
 
-    # 6. Jev Evaluation Critic Suite Breakdown
-    jev_data = run_data.get("jev_evaluation")
-    if jev_data and isinstance(jev_data, dict):
-        jev_critics = jev_data.get("critics", {})
-        jev_table = Table(
-            title=(
-                f"Jev Evaluation Critic Suite | Rubric Score: {jev_data.get('rubric_score', 0)}/5.0 "
-                f"({jev_data.get('rubric_rating', '')}) | Difficulty Weight: {jev_data.get('difficulty_weight', 0.3):.0%}"
-            ),
-            expand=True,
-            show_lines=True,
-        )
-        jev_table.add_column("Jev Critic Module", style="bold cyan", width=24)
-        jev_table.add_column("Role / Functional Scope", style="white", width=30)
-        jev_table.add_column("Score (1-5)", justify="center", width=12)
-        jev_table.add_column("Target Metrics Scored", ratio=2)
-        jev_table.add_column("Details", style="dim", ratio=2)
-
-        crit_specs = [
-            ("jev_noul", "Jev-Noul", "State & Blackbox Verification"),
-            ("jev_classification", "Jev-Classification", "Structure & Dispatching"),
-            ("jev_confidence_vector", "Jev-Confidence Vector", "Compliance & Grounding"),
-        ]
-        for key, name, role in crit_specs:
-            c_info = jev_critics.get(key)
-            if not c_info:
-                continue
-            sc_val = int(c_info.get("rubric_score", 0))
-            sc_style = "bold green" if sc_val >= 4 else ("bold yellow" if sc_val == 3 else "bold red")
-            metrics_list = [f"{mk}: {mv:.1f}%" for mk, mv in c_info.get("metrics", {}).items()]
-            metrics_display = "\n".join(metrics_list) if metrics_list else "None"
-            jev_table.add_row(
-                name,
-                role,
-                Text(str(sc_val), style=sc_style),
-                metrics_display,
-                str(c_info.get("details", "")),
-            )
-        out_console.print(jev_table)
+    # 6. System 1 Baseline Critic Breakdown: Gemini Decision 1 (Vertex AI)
+    s1_data = run_data.get("system1_evaluation") or run_data.get("jev_evaluation")
+    if s1_data and isinstance(s1_data, dict):
+        out_console.print(_build_system1_table(s1_data))
 
     if console is None:
 
@@ -329,6 +367,7 @@ def run_manual_calibration(
             override_rationale = "Human auditor override applied."
 
     ac_scores = run_data.get("actor_critic_scores") or {}
+    s1_eval = run_data.get("system1_evaluation") or run_data.get("jev_evaluation") or {}
     panel_composite = float(ac_scores.get("composite_score", 5.0))
     human_normalized = round(float(human_score) * 20.0, 2)
     score_delta = round(abs(float(human_score) - panel_composite), 3)
@@ -349,6 +388,17 @@ def run_manual_calibration(
             "override_rationale": override_rationale,
         },
         "actor_critic_panel": ac_scores,
+        "system1_baseline": {
+            "critic_model": s1_eval.get("critic_model", "gemini-decision-1"),
+            "rubric_score": s1_eval.get("rubric_score"),
+            "rubric_rating": s1_eval.get("rubric_rating"),
+            "grading_source": s1_eval.get("grading_source"),
+            "absolute_score_delta_vs_human": (
+                round(abs(float(human_score) - float(s1_eval["rubric_score"])), 3)
+                if s1_eval.get("rubric_score") is not None
+                else None
+            ),
+        },
         "inter_rater_reliability": {
             "human_score": human_score,
             "panel_composite_score": panel_composite,

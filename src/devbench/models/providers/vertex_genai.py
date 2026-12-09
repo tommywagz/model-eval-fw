@@ -92,12 +92,16 @@ class VertexGenAIClient(BaseModelClient):
                 api_key = self.api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
                 client = genai.Client(api_key=api_key)
 
-            cfg = types.GenerateContentConfig(
-                temperature=float(params.get("temperature", 0.0)),
-                max_output_tokens=int(params.get("max_output_tokens", 4096)),
-                seed=int(params.get("seed", 42)),
-                system_instruction=system_instruction,
-            )
+            cfg_kwargs: Dict[str, Any] = {
+                "temperature": float(params.get("temperature", 0.0)),
+                "max_output_tokens": int(params.get("max_output_tokens", 4096)),
+                "seed": int(params.get("seed", 42)),
+                "system_instruction": system_instruction,
+            }
+            if params.get("response_mime_type"):
+                # Structured JSON output (e.g. Gemini Decision 1 System 1 critic verdicts)
+                cfg_kwargs["response_mime_type"] = str(params["response_mime_type"])
+            cfg = types.GenerateContentConfig(**cfg_kwargs)
             resp = client.models.generate_content(
                 model=self.model_name,
                 contents=prompt,

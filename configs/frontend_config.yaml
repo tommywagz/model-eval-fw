@@ -8,8 +8,8 @@ app:
   powered_by:
     - name: "Harbor"
       role: "Hermetic Container & Agent Execution Harness"
-    - name: "Jev"
-      role: "Deterministic Verification & Rubric Orchestration"
+    - name: "Gemini Decision 1"
+      role: "System 1 Baseline Critic (Vertex AI)"
 
 # Linked Google Cloud Project & Agent Platform Location Configuration
 gcp_project:

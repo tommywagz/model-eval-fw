@@ -506,6 +506,53 @@ def _default_model_garden() -> List[Dict[str, Any]]:
     return sort_models_by_provider_and_release(catalog)
 
 
+def build_critic_config(snapshot: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Critic metadata exposed to the Studio UI.
+
+    * ``system1_critic`` — the canonical System 1 baseline critic, Gemini Decision 1 on Vertex AI. It is
+      always active and is connected exactly like the selected MIQ (same linked project / location /
+      auth mode), so ``project_id`` / ``location`` mirror the linked GCP project.
+    * ``critic_options`` — selectable System 2 (Actor-Critic panel) reviewers; ``none`` skips System 2
+      only (System 1 still grades every run).
+    """
+    from devbench.critics.decision1 import system1_critic_descriptor
+
+    snap = snapshot or {}
+    system1 = system1_critic_descriptor()
+    system1.update(
+        {
+            "project_id": snap.get("project_id"),
+            "location": snap.get("location"),
+            "connection": "Vertex AI via devbench Model Factory (same path as MIQs)",
+            "always_on": True,
+        }
+    )
+    critic_options = [
+        {
+            "id": "auto",
+            "name": "Auto Cross-Evaluator",
+            "system": "system2",
+            "description": "System 2 panel served by a frontier model different from the MIQ.",
+            "is_default": True,
+        },
+        {"id": "gemini-3.8-flash", "name": "Gemini 3.8 Flash", "system": "system2", "is_default": False},
+        {"id": "claude-sonnet-4-6", "name": "Claude Sonnet 4.6", "system": "system2", "is_default": False},
+        {
+            "id": "none",
+            "name": "No System 2 Panel (Gemini Decision 1 Only)",
+            "system": "system2",
+            "description": "Skips the System 2 Actor-Critic panel; Gemini Decision 1 (System 1) still grades.",
+            "is_default": False,
+        },
+    ]
+    return {
+        "system1_critic": system1,
+        "default_system1_critic_model": system1["id"],
+        "critic_options": critic_options,
+        "critic_models": [system1["id"]] + [c["id"] for c in critic_options if c["id"] not in ("auto", "none")],
+    }
+
+
 def load_frontend_config() -> Dict[str, Any]:
     """Load configuration from configs/frontend_config.yaml or provide comprehensive fallback."""
     if CONFIG_FILE.is_file():
@@ -523,7 +570,7 @@ def load_frontend_config() -> Dict[str, Any]:
             "version": "2.1.0",
             "powered_by": [
                 {"name": "Harbor", "role": "Hermetic Container & Agent Execution Harness"},
-                {"name": "Jev", "role": "Deterministic Verification & Rubric Orchestration"},
+                {"name": "Gemini Decision 1", "role": "System 1 Baseline Critic (Vertex AI)"},
             ],
         },
         "gcp_project": {
@@ -1076,8 +1123,14 @@ class devbenchRequestHandler(BaseHTTPRequestHandler):
 
         if path == "/api/config":
             cfg = load_frontend_config()
-            cfg["gcp_runtime"] = get_gcp_config_Snapshot()
+            snapshot = get_gcp_config_Snapshot()
+            cfg["gcp_runtime"] = snapshot
+            cfg.update(build_critic_config(snapshot))
             self._send_json(cfg)
+            return
+
+        if path == "/api/critics":
+            self._send_json(build_critic_config(get_gcp_config_Snapshot()))
             return
 
         if path == "/api/auth/status":
@@ -1109,6 +1162,7 @@ class devbenchRequestHandler(BaseHTTPRequestHandler):
                     "default_models": snapshot["default_models"],
                     "enabled_models": snapshot["enabled_models"],
                     "dropdown_models": snapshot["dropdown_models"],
+                    "system1_critic": build_critic_config(snapshot)["system1_critic"],
                 }
             )
             return
@@ -1490,7 +1544,7 @@ class devbenchRequestHandler(BaseHTTPRequestHandler):
             assertions: List[Dict[str, str]] = [
                 {"name": "deterministic_execution_pass", "description": "All included scenarios pass sandbox verification."},
                 {"name": "resource_lifecycle_teardown", "description": "Zero leaked cloud resources across all suite scenarios."},
-                {"name": "jev_and_critic_composite_threshold", "description": "Jev and Actor-Critic panel scores meet composite threshold."},
+                {"name": "system1_and_critic_composite_threshold", "description": "System 1 (Gemini Decision 1) and Actor-Critic panel scores meet composite threshold."},
             ]
             for sid in combined_ids:
                 sc_spec = get_scenario_spec(sid)

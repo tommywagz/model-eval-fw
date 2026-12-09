@@ -236,8 +236,13 @@ def build_test_token_result(
     candidate_cost_usd: float,
     actor_critic_scores: Optional[Dict[str, Any]] = None,
     tokens_script_telemetry: Optional[Dict[str, Any]] = None,
+    system1_telemetry: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Build standardized test-level token usage and cost assessment."""
+    """Build standardized test-level token usage and cost assessment.
+
+    ``system1_telemetry`` carries the token/cost telemetry of the System 1 baseline critic
+    (Gemini Decision 1 via Vertex AI); it is accounted for alongside System 2 critic usage.
+    """
     ac = actor_critic_scores or {}
     critics_map = ac.get("critics") or {}
 
@@ -272,12 +277,30 @@ def build_test_token_result(
         if critic_cost == 0.0 and recalc_cost > 0.0:
             critic_cost = recalc_cost
 
+    s1 = system1_telemetry or {}
+    s1_in = int(s1.get("input_tokens", 0) or 0)
+    s1_out = int(s1.get("output_tokens", 0) or 0)
+    s1_cost = float(s1.get("estimated_cost_usd", 0.0) or 0.0)
+    system1_section: Dict[str, Any] = {}
+    if s1:
+        system1_section = {
+            "critic_model": s1.get("model_alias", "gemini-decision-1"),
+            "input_tokens": s1_in,
+            "output_tokens": s1_out,
+            "total_tokens": s1_in + s1_out,
+            "estimated_cost_usd": round(s1_cost, 6),
+            "latency_ms": round(float(s1.get("latency_ms", 0.0) or 0.0), 3),
+            "cached": bool(s1.get("cached", False)),
+        }
+
+    # ``critics`` = System 2 Actor-Critic panel; ``system1`` = Gemini Decision 1 baseline critic.
+    # Grand totals include both grading systems.
     cand_total = int(candidate_input_tokens) + int(candidate_output_tokens)
     critic_total = critic_in + critic_out
-    total_in = int(candidate_input_tokens) + critic_in
-    total_out = int(candidate_output_tokens) + critic_out
+    total_in = int(candidate_input_tokens) + critic_in + s1_in
+    total_out = int(candidate_output_tokens) + critic_out + s1_out
     total_tokens = total_in + total_out
-    total_cost = round(float(candidate_cost_usd) + critic_cost, 6)
+    total_cost = round(float(candidate_cost_usd) + critic_cost + s1_cost, 6)
 
     return {
         "level": "test",
@@ -298,6 +321,7 @@ def build_test_token_result(
             "estimated_cost_usd": round(critic_cost, 6),
             "by_critic": by_critic,
         },
+        "system1": system1_section,
         "input_tokens": int(candidate_input_tokens),
         "output_tokens": int(candidate_output_tokens),
         "total_input_tokens": total_in,
@@ -305,8 +329,23 @@ def build_test_token_result(
         "total_tokens": total_tokens,
         "candidate_cost_usd": round(float(candidate_cost_usd), 6),
         "critic_cost_usd": round(critic_cost, 6),
+        "system1_cost_usd": round(s1_cost, 6),
         "total_estimated_cost_usd": total_cost,
         "tokens_script_telemetry": tokens_script_telemetry or {},
+    }
+
+
+def _sum_system1(results: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Aggregate ``system1`` (Gemini Decision 1) token buckets from lower-level token results."""
+    s_in = sum(int((r.get("system1") or {}).get("input_tokens", 0) or 0) for r in results)
+    s_out = sum(int((r.get("system1") or {}).get("output_tokens", 0) or 0) for r in results)
+    s_cost = round(sum(float((r.get("system1") or {}).get("estimated_cost_usd", 0.0) or 0.0) for r in results), 6)
+    return {
+        "critic_model": "gemini-decision-1",
+        "input_tokens": s_in,
+        "output_tokens": s_out,
+        "total_tokens": s_in + s_out,
+        "estimated_cost_usd": s_cost,
     }
 
 
@@ -333,10 +372,11 @@ def build_suite_token_result(
         6,
     )
 
-    total_in = cand_in + crit_in
-    total_out = cand_out + crit_out
+    s1 = _sum_system1(test_token_results)
+    total_in = cand_in + crit_in + s1["input_tokens"]
+    total_out = cand_out + crit_out + s1["output_tokens"]
     total_tokens = total_in + total_out
-    total_cost = round(cand_cost + crit_cost, 6)
+    total_cost = round(cand_cost + crit_cost + s1["estimated_cost_usd"], 6)
 
     return {
         "level": "suite",
@@ -356,11 +396,13 @@ def build_suite_token_result(
             "total_tokens": crit_in + crit_out,
             "estimated_cost_usd": crit_cost,
         },
+        "system1": s1,
         "total_input_tokens": total_in,
         "total_output_tokens": total_out,
         "total_tokens": total_tokens,
         "candidate_cost_usd": cand_cost,
         "critic_cost_usd": crit_cost,
+        "system1_cost_usd": s1["estimated_cost_usd"],
         "total_estimated_cost_usd": total_cost,
         "average_tokens_per_test": round(total_tokens / count, 2) if count > 0 else 0.0,
         "average_cost_per_test_usd": round(total_cost / count, 6) if count > 0 else 0.0,
@@ -369,6 +411,7 @@ def build_suite_token_result(
                 "scenario_id": t.get("scenario_id"),
                 "candidate_tokens": int(t.get("candidate", {}).get("total_tokens", 0)),
                 "critic_tokens": int(t.get("critics", {}).get("total_tokens", 0)),
+                "system1_tokens": int((t.get("system1") or {}).get("total_tokens", 0) or 0),
                 "total_tokens": int(t.get("total_tokens", 0)),
                 "candidate_cost_usd": round(float(t.get("candidate_cost_usd", 0.0)), 6),
                 "critic_cost_usd": round(float(t.get("critic_cost_usd", 0.0)), 6),
@@ -404,10 +447,11 @@ def build_framework_token_result(
     crit_out = sum(int(s.get("critics", {}).get("output_tokens", 0)) for s in suite_token_results)
     crit_cost = round(sum(float(s.get("critic_cost_usd", 0.0)) for s in suite_token_results), 6)
 
-    total_in = cand_in + crit_in
-    total_out = cand_out + crit_out
+    s1 = _sum_system1(suite_token_results)
+    total_in = cand_in + crit_in + s1["input_tokens"]
+    total_out = cand_out + crit_out + s1["output_tokens"]
     total_tokens = total_in + total_out
-    total_cost = round(cand_cost + crit_cost, 6)
+    total_cost = round(cand_cost + crit_cost + s1["estimated_cost_usd"], 6)
 
     return {
         "level": "framework",
@@ -426,11 +470,13 @@ def build_framework_token_result(
             "total_tokens": crit_in + crit_out,
             "estimated_cost_usd": crit_cost,
         },
+        "system1": s1,
         "total_input_tokens": total_in,
         "total_output_tokens": total_out,
         "total_tokens": total_tokens,
         "candidate_cost_usd": cand_cost,
         "critic_cost_usd": crit_cost,
+        "system1_cost_usd": s1["estimated_cost_usd"],
         "total_estimated_cost_usd": total_cost,
         "average_tokens_per_suite": round(total_tokens / suite_count, 2) if suite_count > 0 else 0.0,
         "average_cost_per_suite_usd": round(total_cost / suite_count, 6) if suite_count > 0 else 0.0,
@@ -444,6 +490,7 @@ def build_framework_token_result(
                 "total_tokens": s.get("total_tokens", 0),
                 "candidate_cost_usd": s.get("candidate_cost_usd", 0.0),
                 "critic_cost_usd": s.get("critic_cost_usd", 0.0),
+                "system1_cost_usd": s.get("system1_cost_usd", 0.0),
                 "total_estimated_cost_usd": s.get("total_estimated_cost_usd", 0.0),
             }
             for s in suite_token_results
