@@ -110,3 +110,60 @@ def _isolated_devbench_state(tmp_path_factory: pytest.TempPathFactory):
         os.environ.pop("DEVBENCH_STATE_DIR", None)
     else:
         os.environ["DEVBENCH_STATE_DIR"] = previous
+
+
+# ---------------------------------------------------------------------------
+# Hermetic GCP / Vertex environment (opt-in fixture for System 1 wiring tests)
+# ---------------------------------------------------------------------------
+_GCP_ENV_PREFIXES = (
+    "GOOGLE_CLOUD_",
+    "GOOGLE_VERTEX_",
+    "GOOGLE_GENAI_",
+    "VERTEX_",
+    "GCP_",
+    "CRITIC_",
+    "ACTOR_",
+    "CANDIDATE_",
+    "SYSTEM1_",
+    "GEMINI_",
+    "CLOUDSDK_CORE_",
+    "CLOUD_ML_",
+    "DEVBENCH_USE_",
+    "DEVBENCH_AUTH_",
+    "BENCHMAXXER_",
+    "ANTHROPIC_",
+    "CLAUDE_CODE_",
+)
+_GCP_ENV_EXACT = ("GOOGLE_API_KEY", "GOOGLE_ACCESS_TOKEN", "GOOGLE_APPLICATION_CREDENTIALS", "TOKEN_OVERLAY_ENV")
+
+
+@pytest.fixture
+def hermetic_gcp_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> pytest.MonkeyPatch:
+    """Scrub every GCP / Vertex / critic routing variable and disable project ``.env`` loading.
+
+    Model Factory resolution (project, location, auth path) depends on ambient environment variables
+    and on the developer's project-level ``.env``. Tests asserting that resolution use this fixture so
+    they are deterministic on any machine, then set exactly the variables they need via the returned
+    ``monkeypatch``.
+    """
+    import os
+
+    import devbench.telemetry.tokens as tokens_mod
+
+    for key in list(os.environ):
+        if key in _GCP_ENV_EXACT or key.startswith(_GCP_ENV_PREFIXES):
+            monkeypatch.delenv(key, raising=False)
+
+    missing_dotenv = tmp_path / "no-project.env"
+
+    def _no_project_dotenv(dotenv_path: Any = None) -> Path:
+        return Path(dotenv_path) if dotenv_path else missing_dotenv
+
+    monkeypatch.setattr(tokens_mod, "resolve_project_dotenv", _no_project_dotenv)
+
+    # Models registered at runtime by other test modules (linked-project discovery in the web server)
+    # would otherwise leak into registry resolution for this test.
+    import devbench.models.factory as factory_mod
+
+    monkeypatch.setattr(factory_mod, "_RUNTIME_MODELS", {})
+    return monkeypatch

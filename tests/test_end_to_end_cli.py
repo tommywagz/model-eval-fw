@@ -36,6 +36,18 @@ def test_end_to_end_runner_and_replay_and_inspector(tmp_path: Path) -> None:
     assert out1["exit_code"] == 0
     assert out1["actor_critic_scores"]["composite_score"] == 5.0
     assert set(out1["actor_critic_scores"]["critics"].keys()) == {"qwen", "minimax", "kimi_k"}
+    # System 1 baseline critic: Gemini Decision 1 via Vertex AI (replaced Jev)
+    assert out1["system1_critic_model"] == "gemini-decision-1"
+    s1 = out1["system1_evaluation"]
+    assert s1["critic_model"] == "gemini-decision-1"
+    assert s1["grading_source"] == "gemini-decision-1"
+    assert s1["difficulty"] == "Hard" and s1["difficulty_weight"] == 0.50
+    assert 1 <= s1["rubric_score"] <= 5
+    assert s1["weighted_score"] == s1["rubric_score"] * 0.50
+    assert out1["composite_score"] == s1["rubric_score"]
+    assert out1["token_usage"]["system1"]["critic_model"] == "gemini-decision-1"
+    trace = json.loads(Path(out1["trace_path"]).read_text(encoding="utf-8"))
+    assert trace["system1_evaluation"]["critic_model"] == "gemini-decision-1"
 
     # 2. Execute test_runner.py with --replay against cached outputs
     cmd_replay = cmd_run + ["--replay"]
@@ -44,6 +56,8 @@ def test_end_to_end_runner_and_replay_and_inspector(tmp_path: Path) -> None:
     assert out2["replayed"] is True
     assert out2["cached"] is True
     assert out2["metrics_dict"] == out1["metrics_dict"]
+    assert out2["system1_evaluation"]["rubric_score"] == s1["rubric_score"]
+    assert out2["system1_evaluation"]["critic_model"] == "gemini-decision-1"
 
     # 3. Execute negative fixture verification (must return non-zero exit code and clean failure)
     cmd_neg = [
@@ -67,3 +81,6 @@ def test_end_to_end_runner_and_replay_and_inspector(tmp_path: Path) -> None:
     out_neg = json.loads(proc_neg.stdout)
     assert out_neg["passed"] is False
     assert out_neg["actor_critic_scores"]["composite_score"] == 1.0
+    assert out_neg["system1_evaluation"]["critic_model"] == "gemini-decision-1"
+    assert out_neg["system1_evaluation"]["rubric_score"] == 1
+    assert out_neg["system1_evaluation"]["passed"] is False

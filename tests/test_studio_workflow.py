@@ -334,10 +334,26 @@ def test_full_studio_workflow_link_select_run_and_report(linked_server: str) -> 
     assert report["harness"] == "agy"
     assert report["gcp_project_id"] == PROJECT
 
+    # System 1 baseline critic (Gemini Decision 1 via Vertex AI) grades every test on the linked project.
+    assert run["system1_critic_model"] == "gemini-decision-1"
+    assert run["system1_project_id"] == PROJECT and run["system1_location"] == LOCATION
+    assert report["system1_critic_model"] == "gemini-decision-1"
+    assert report["system1_project_id"] == PROJECT and report["system1_location"] == LOCATION
+    assert report["total_system1_tokens"] == sum(r["system1_tokens"] for r in rows)
+    assert report["total_system1_cost_usd"] == pytest.approx(sum(r["system1_cost_usd"] for r in rows), abs=1e-6)
+    assert run["system1_summary"]["evaluated_tests"] == 3
+    for r in rows:
+        assert r["system1_critic_model"] == "gemini-decision-1"
+        assert r["system1_evaluation"]["critic_model"] == "gemini-decision-1"
+        assert 1 <= r["system1_rubric_score"] <= 5
+        assert r["rubric_score"] == r["system1_rubric_score"]
+
     # One standard test only (no Harbor) also works.
     status, single = _post(base, "/api/eval/run", {"scenario_ids": ["storage_operations"], "model_alias": "claude-sonnet-4-5", "agent_type": "claude-code", "async": False})
     assert status == 200 and len(single["test_results"]) == 1
     assert single["report"]["model_alias"] == "claude-sonnet-4-5"
+    assert single["system1_critic_model"] == "gemini-decision-1"
+    assert single["system1_evaluation"]["critic_model"] == "gemini-decision-1"
 
 
 def test_live_runs_require_installed_harness_and_compatible_model(linked_server: str) -> None:

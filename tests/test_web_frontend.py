@@ -470,11 +470,22 @@ def test_static_files_and_spa(web_server: str) -> None:
         assert 'id="gcp-config-panel"' in html
         assert 'id="custom-suite-builder"' in html
         assert 'id="harbor-logo-badge"' in html
-        assert 'id="jev-logo-badge"' in html
+        # System 1 branding: Gemini Decision 1 (Vertex AI) replaced the legacy Jev badge
+        assert 'id="gemini-decision-1-logo-badge"' in html
+        assert 'id="jev-logo-badge"' not in html
+        assert 'id="system1-critic-card"' in html
+        assert "Gemini Decision 1" in html
         assert 'id="generate-suite-btn"' in html
         assert 'id="run-eval-btn"' in html
         assert 'id="insert-repo-btn"' in html
-        assert 'id="quick-nav-dock"' in html
+        # GCP Console tabbed workflow replaced the floating scroll-spy dock
+        assert 'id="quick-nav-dock"' not in html
+        assert 'role="tablist"' in html
+        for tab_key in ("setup", "models", "harness", "critic", "scenarios", "run", "results"):
+            assert f'id="tab-{tab_key}"' in html
+            assert f'id="panel-{tab_key}"' in html
+        assert html.count('role="tab"') == 7
+        assert html.count('role="tabpanel"') == 7
         assert 'id="section-select-critic"' in html
         assert 'id="critic-cards-container"' in html
         assert 'id="critic-models-dropdown"' in html
@@ -489,7 +500,9 @@ def test_static_files_and_spa(web_server: str) -> None:
         assert "--google-blue" in css
         assert ".selected-miq" in css
         assert ".btn-selected" in css
-        assert ".quick-nav-dock" in css
+        assert ".quick-nav-dock" not in css
+        assert ".gcp-tab" in css
+        assert ".studio-tabpanel" in css
 
     with urllib.request.urlopen(f"{web_server}/app.js") as resp:
         assert resp.status == 200
@@ -504,6 +517,9 @@ def test_static_files_and_spa(web_server: str) -> None:
         assert "updateMiqTogglesSelection" in js
         assert "Select as MIQ" in js
         assert "quickNavigateTo" in js
+        assert "switchStudioTab" in js
+        assert "navigateStudioTabDelta" in js
+        assert "initQuickNavScrollSpy" not in js
         assert "selectCriticModel" in js
         assert "renderCriticCards" in js
         assert "onCriticLocationChange" in js
@@ -826,6 +842,8 @@ def test_critic_model_selection_and_eval_dispatch(web_server: str) -> None:
         assert run_data["critic_model"] == "gemini-3.8-flash"
         assert run_data["critic_location"] == "us-central1"
         assert run_data["no_critics"] is False
+        assert run_data["system1_critic_model"] == "gemini-decision-1"
+        assert run_data["test_results"][0]["system1_evaluation"]["critic_model"] == "gemini-decision-1"
 
     # 2. Run eval with explicit critic_location: global
     payload_global = json.dumps({
@@ -849,8 +867,9 @@ def test_critic_model_selection_and_eval_dispatch(web_server: str) -> None:
         run_data_global = json.loads(resp.read().decode("utf-8"))
         assert run_data_global["status"] == "COMPLETED"
         assert run_data_global["critic_location"] == "global"
+        assert run_data_global["system1_critic_model"] == "gemini-decision-1"
 
-    # 3. Run eval with no_critics: True (Bypass LLM critics completely)
+    # 3. Run eval with no_critics: True (skip the System 2 panel; System 1 Gemini Decision 1 still grades)
     payload_none = json.dumps({
         "scenario_id": "oauth_api_enablement",
         "model_alias": "gemini-4-argon",
@@ -872,6 +891,12 @@ def test_critic_model_selection_and_eval_dispatch(web_server: str) -> None:
         run_data_none = json.loads(resp.read().decode("utf-8"))
         assert run_data_none["status"] == "COMPLETED"
         assert run_data_none["no_critics"] is True
+        assert run_data_none["critic_model"] == "None (System 1 Only)"
+        assert run_data_none["system1_critic_model"] == "gemini-decision-1"
+        s1_row = run_data_none["test_results"][0]
+        assert s1_row["system1_evaluation"]["critic_model"] == "gemini-decision-1"
+        assert 1 <= s1_row["system1_rubric_score"] <= 5
+        assert s1_row["critic_tokens"] == 0
 
 
 def test_critic_composite_score_percentage_and_denominator(web_server: str) -> None:

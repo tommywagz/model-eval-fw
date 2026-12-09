@@ -195,9 +195,11 @@ def test_scenario_execution_with_frontier_critics_and_no_critics_mode(tmp_path: 
     )
     assert res_frontier["passed"] is True
     assert res_frontier["token_usage"]["critics"]["total_tokens"] > 0
-    assert res_frontier["jev_evaluation"]["passed"] is True
+    assert res_frontier["system1_evaluation"]["passed"] is True
+    assert res_frontier["system1_evaluation"]["critic_model"] == "gemini-decision-1"
+    assert res_frontier["jev_evaluation"] == res_frontier["system1_evaluation"]  # deprecated alias
 
-    # 2. Run with no_critics=True -> Jev handles 100% of evaluation without LLM critic overhead
+    # 2. Run with no_critics=True -> System 1 (Gemini Decision 1) grades alone, without the System 2 panel
     res_no_critics = execute_scenario_run(
         scenario_id="oauth_api_enablement",
         model_alias="gemini-3.1-pro",
@@ -211,7 +213,11 @@ def test_scenario_execution_with_frontier_critics_and_no_critics_mode(tmp_path: 
     assert res_no_critics["actor_critic_scores"] is None
     assert res_no_critics["token_usage"]["critics"]["total_tokens"] == 0
     assert res_no_critics["token_usage"]["critic_cost_usd"] == 0.0
-    assert res_no_critics["jev_evaluation"]["passed"] is True
+    assert res_no_critics["system1_evaluation"]["passed"] is True
+    assert res_no_critics["system1_evaluation"]["critic_model"] == "gemini-decision-1"
+    assert res_no_critics["system1_evaluation"]["grading_source"] == "gemini-decision-1"
+    assert res_no_critics["token_usage"]["system1"]["total_tokens"] > 0
+    assert res_no_critics["jev_evaluation"] == res_no_critics["system1_evaluation"]  # deprecated alias
     assert res_no_critics["rubric_score"] == 5
 
 
