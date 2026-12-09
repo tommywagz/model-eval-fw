@@ -205,7 +205,11 @@ def test_actor_critic_panel_and_scenario_with_only_gcp_project_and_location(tmp_
     assert res["passed"] is True
     assert res["execution_mode"] == "mock"
     assert res["actor_critic_scores"] is not None
-    assert res["jev_evaluation"]["passed"] is True
+    assert res["system1_evaluation"]["passed"] is True
+    assert res["system1_evaluation"]["critic_model"] == "gemini-decision-1"
+    assert res["system1_evaluation"]["telemetry"]["project_id"] == "gemini-api-505408"
+    assert res["system1_evaluation"]["telemetry"]["location"] == "global"
+    assert res["jev_evaluation"] == res["system1_evaluation"]  # deprecated alias
 
 
 def test_cli_flags_for_project_location_and_routing(tmp_path: Path) -> None:
