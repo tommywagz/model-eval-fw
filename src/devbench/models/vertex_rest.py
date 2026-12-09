@@ -69,6 +69,16 @@ def _clean_model_name(model_name: str, publisher: str) -> str:
     return m
 
 
+def _google_generation_config(gen_params: Dict[str, Any], temp: float, max_tokens: int) -> Dict[str, Any]:
+    """Build a Gemini ``generationConfig`` honoring seed / JSON-mode invariance controls when provided."""
+    cfg: Dict[str, Any] = {"temperature": temp, "maxOutputTokens": max_tokens}
+    if gen_params.get("seed") is not None:
+        cfg["seed"] = int(gen_params["seed"])
+    if gen_params.get("response_mime_type"):
+        cfg["responseMimeType"] = str(gen_params["response_mime_type"])
+    return cfg
+
+
 def build_vertex_curl_command(
     model_name: str,
     prompt: str,
@@ -106,7 +116,7 @@ def build_vertex_curl_command(
         contents: List[Dict[str, Any]] = [{"role": "user", "parts": [{"text": prompt}]}]
         body = {
             "contents": contents,
-            "generationConfig": {"temperature": temp, "maxOutputTokens": max_tokens},
+            "generationConfig": _google_generation_config(gen_params, temp, max_tokens),
         }
         if system_instruction:
             body["systemInstruction"] = {"parts": [{"text": system_instruction}]}
@@ -213,7 +223,7 @@ def execute_vertex_rest_prompt(
         contents = [{"role": "user", "parts": [{"text": prompt}]}]
         body = {
             "contents": contents,
-            "generationConfig": {"temperature": temp, "maxOutputTokens": max_tokens},
+            "generationConfig": _google_generation_config(gen_params, temp, max_tokens),
         }
         if system_instruction:
             body["systemInstruction"] = {"parts": [{"text": system_instruction}]}

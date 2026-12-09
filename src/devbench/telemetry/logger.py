@@ -44,6 +44,9 @@ class RunRecord:
     total_tokens: int = 0
     timing: Dict[str, Any] = field(default_factory=dict)
     token_usage: Dict[str, Any] = field(default_factory=dict)
+    # System 1 baseline critic (Gemini Decision 1 via Vertex AI) evaluation payload
+    system1_evaluation: Dict[str, Any] = field(default_factory=dict)
+    # DEPRECATED alias of ``system1_evaluation`` kept for backward-compatible readers
     jev_evaluation: Dict[str, Any] = field(default_factory=dict)
     attached_skills: List[Dict[str, Any]] = field(default_factory=list)
 
@@ -71,7 +74,8 @@ class RunRecord:
             "token_usage": self.token_usage,
             "metrics_dict": self.metrics_dict,
             "actor_critic_scores": self.actor_critic_scores,
-            "jev_evaluation": self.jev_evaluation,
+            "system1_evaluation": self.system1_evaluation or self.jev_evaluation,
+            "jev_evaluation": self.jev_evaluation or self.system1_evaluation,
             "attached_skills": self.attached_skills,
             "exit_code": int(self.exit_code),
             "trace_path": self.trace_path,

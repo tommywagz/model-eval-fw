@@ -104,9 +104,9 @@ except Exception as _exc:  # pragma: no cover - reported as exit code 2 by main(
     _TELEMETRY_IMPORT_ERROR = f"{type(_exc).__name__}: {_exc}"
 
 try:
-    from devbench.critics.orchestrator import JevOrchestrator
+    from devbench.critics.orchestrator import System1Orchestrator
 except ImportError:
-    JevOrchestrator = None
+    System1Orchestrator = None
 
 
 class HarnessError(Exception):
@@ -567,13 +567,13 @@ def evaluate_candidate(
                 all_assertions_passed=passed,
             )
 
-            jev_eval_dict = None
-            jev_scenario_eval = None
-            if JevOrchestrator is not None:
-                with timer.phase("jev_evaluation"):
+            system1_eval_dict = None
+            system1_scenario_eval = None
+            if System1Orchestrator is not None:
+                with timer.phase("system1_evaluation"):
                     try:
-                        orch = JevOrchestrator(mode="mock")
-                        jev_scenario_eval = orch.evaluate_scenario(
+                        orch = System1Orchestrator(mode="mock")
+                        system1_scenario_eval = orch.evaluate_scenario(
                             scenario_id=spec.get("scenario_id", "easy_deployment"),
                             candidate_output=json.dumps({k: bool(v) for k, v in arts.items()}),
                             assertions=assertions,
@@ -590,9 +590,9 @@ def evaluate_candidate(
                                 ],
                             },
                         )
-                        jev_eval_dict = jev_scenario_eval.to_dict()
+                        system1_eval_dict = system1_scenario_eval.to_dict()
                     except Exception as exc:  # noqa: BLE001
-                        jev_eval_dict = {"error": str(exc)}
+                        system1_eval_dict = {"error": str(exc)}
     except HarnessError:
         raise
     except Exception as exc:  # noqa: BLE001 - graceful degradation is the contract
@@ -605,8 +605,8 @@ def evaluate_candidate(
             has_critical_errors=True,
             all_assertions_passed=False,
         )
-        jev_eval_dict = None
-        jev_scenario_eval = None
+        system1_eval_dict = None
+        system1_scenario_eval = None
     finally:
         timer.stop()
 
@@ -627,8 +627,9 @@ def evaluate_candidate(
         "difficulty": metrics_out["difficulty"],
         "difficulty_weight": metrics_out["difficulty_weight"],
         "weighted_rubric_score": metrics_out["weighted_rubric_score"],
-        "jev_evaluation": jev_eval_dict,
-        "_jev_scenario_eval": jev_scenario_eval,
+        "system1_evaluation": system1_eval_dict,
+        "jev_evaluation": system1_eval_dict,  # DEPRECATED alias
+        "_system1_scenario_eval": system1_scenario_eval,
         "steps": [s.to_dict() for s in steps],
         "assertions": assertions,
         "static_analysis": static,
@@ -710,22 +711,22 @@ def run_suite(
     agg = M.aggregate([{**r["metrics"], "exact": r.pop("_exact")} for r in results], threshold)
     n_pass = sum(1 for r in results if r["passed"])
 
-    suite_jev_dict = None
-    if JevOrchestrator is not None:
+    suite_system1_dict = None
+    if System1Orchestrator is not None:
         try:
-            orch = JevOrchestrator(mode="mock")
-            scen_evals = [r["_jev_scenario_eval"] for r in results if r.get("_jev_scenario_eval") is not None]
+            orch = System1Orchestrator(mode="mock")
+            scen_evals = [r["_system1_scenario_eval"] for r in results if r.get("_system1_scenario_eval") is not None]
             if scen_evals:
-                suite_jev = orch.aggregate_evaluations(
+                suite_system1 = orch.aggregate_evaluations(
                     evaluations=scen_evals,
                     level="suite",
                     model_alias=model_alias,
                 )
-                suite_jev_dict = suite_jev.to_dict()
+                suite_system1_dict = suite_system1.to_dict()
         except Exception:
             pass
     for r in results:
-        r.pop("_jev_scenario_eval", None)
+        r.pop("_system1_scenario_eval", None)
 
     return {
         "scenario_id": spec["scenario_id"],
@@ -748,7 +749,8 @@ def run_suite(
             "composite_score": agg["composite_score"],
             "composite_rubric_rating": agg["composite_rubric_rating"],
         },
-        "jev_evaluation": suite_jev_dict,
+        "system1_evaluation": suite_system1_dict,
+        "jev_evaluation": suite_system1_dict,  # DEPRECATED alias
         "candidates": results,
         "telemetry": {
             "timing": {"suite": suite_timing, "framework": build_framework_timing_result(framework_timer, [suite_timing])},
@@ -924,13 +926,14 @@ def test_partial_host_observations_are_scored() -> None:
     assert _leaked_resources(None) == []
 
 
-def test_jev_noul_and_rubric_mapping() -> None:
+def test_system1_decision1_and_rubric_mapping() -> None:
     report = _fixture_report()
     assert report["summary"]["difficulty"] == "Easy"
     assert report["summary"]["difficulty_weight"] == 0.20
-    assert "Jev-Noul" in report["summary"]["evaluation_methods"]
+    assert "Gemini Decision 1 (System 1)" in report["summary"]["evaluation_methods"]
     assert "composite_score" in report["summary"]
-    assert isinstance(report.get("jev_evaluation"), dict)
+    assert isinstance(report.get("system1_evaluation"), dict)
+    assert report["system1_evaluation"]["critic_model"] == "gemini-decision-1"
     for c in report["candidates"]:
         assert "rubric_score" in c
         assert c["rubric_score"] in (1, 2, 3, 4, 5)
@@ -938,7 +941,7 @@ def test_jev_noul_and_rubric_mapping() -> None:
         assert "difficulty" in c
         assert c["difficulty"] == "Easy"
         assert c["difficulty_weight"] == 0.20
-        assert isinstance(c.get("jev_evaluation"), dict) and "error" not in c["jev_evaluation"]
+        assert isinstance(c.get("system1_evaluation"), dict) and "error" not in c["system1_evaluation"]
 
 
 if __name__ == "__main__":

@@ -9,9 +9,10 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 from devbench.critics import (
-    JevAggregateEvaluation,
-    JevOrchestrator,
-    JevScenarioEvaluation,
+    SYSTEM1_CRITIC_ALIAS,
+    System1AggregateEvaluation,
+    System1Evaluation,
+    System1Orchestrator,
 )
 from devbench.critics.panel import ActorCriticPanel
 from devbench.execution.sandbox import ExecutionSandbox
@@ -612,6 +613,33 @@ def execute_scenario_run(
             )
             ac_telemetry = panel_summary.to_telemetry_dict()
 
+    # 4. System 1 Baseline Critic: Gemini Decision 1 via Vertex AI.
+    #    Connected exactly like the MIQ above: same Model Factory path, GCP project, location,
+    #    use_vertex and auth_mode (override via SYSTEM1_PROJECT_ID / SYSTEM1_LOCATION if needed).
+    with test_timer.phase("system1_evaluation"):
+        system1_orchestrator = System1Orchestrator(
+            mode=mode,
+            project_id=effective_actor_project,
+            location=effective_actor_location,
+            use_vertex=use_vertex,
+            auth_mode=auth_mode,
+            no_cache=no_cache,
+            replay=replay,
+            critic_cache=critic_cache,
+            cache_dir=cache_dir,
+        )
+        system1_eval = system1_orchestrator.evaluate_scenario(
+            scenario_id=scenario_id,
+            candidate_output=candidate_output,
+            baseline_code=baseline_code,
+            sandbox=sandbox,
+            lifecycle=lifecycle,
+            test_context=test_context,
+            assertions=assertions,
+            scenario_prompt=prompt,
+        )
+    system1_dict = system1_eval.to_dict()
+
     # Stop individual test timer
     test_timer.stop()
 
@@ -620,19 +648,6 @@ def execute_scenario_run(
         tokens_bridge.compute_delta(tokens_before, tokens_after)
         if assess_provider_tokens
         else {}
-    )
-
-    # 4. Execute Jev Orchestration (Jev-Noul, Jev-Classification, Jev-Confidence Vector)
-    jev_orchestrator = JevOrchestrator(mode=mode)
-    jev_scenario_eval = jev_orchestrator.evaluate_scenario(
-        scenario_id=scenario_id,
-        candidate_output=candidate_output,
-        baseline_code=baseline_code,
-        sandbox=sandbox,
-        lifecycle=lifecycle,
-        test_context=test_context,
-        assertions=assertions,
-        actor_critic_scores=ac_telemetry,
     )
 
     # Compute Scenario Target Metrics
@@ -658,18 +673,19 @@ def execute_scenario_run(
             "platform_compliance_score": deterministic_pass_rate,
         }
         actor_critic_comp = round(deterministic_pass_rate / 20.0, 2)
-    # Enrich with ground-truth target metrics evaluated by the assigned Jev critic(s)
-    metrics_dict.update(jev_scenario_eval.target_metrics)
-    metrics_dict["rubric_score"] = jev_scenario_eval.rubric_score
-    metrics_dict["rubric_rating"] = jev_scenario_eval.rubric_rating
-    metrics_dict["normalized_score"] = jev_scenario_eval.normalized_score
-    metrics_dict["difficulty_weight"] = jev_scenario_eval.difficulty_weight
+    # Enrich with observed oracle target metrics and the System 1 (Gemini Decision 1) verdict
+    metrics_dict.update(system1_eval.target_metrics)
+    metrics_dict["rubric_score"] = system1_eval.rubric_score
+    metrics_dict["rubric_rating"] = system1_eval.rubric_rating
+    metrics_dict["normalized_score"] = system1_eval.normalized_score
+    metrics_dict["difficulty_weight"] = system1_eval.difficulty_weight
+    metrics_dict["weighted_score"] = system1_eval.weighted_score
 
     overall_passed = (
         not has_failure_markers
         and deterministic_pass_rate >= 75.0
         and (panel_summary.passed_threshold if panel_summary else True)
-        and jev_scenario_eval.passed
+        and system1_eval.passed
     )
     exit_code = 0 if overall_passed else 1
 
@@ -683,7 +699,10 @@ def execute_scenario_run(
         suite_name=suite_name,
         timer=test_timer,
         model_latency_ms=latency_ms,
-        critic_latency_ms=float(ac_telemetry.get("total_latency_ms", 0.0)) if ac_telemetry else 0.0,
+        critic_latency_ms=(
+            (float(ac_telemetry.get("total_latency_ms", 0.0)) if ac_telemetry else 0.0)
+            + float(system1_eval.telemetry.latency_ms)
+        ),
     )
     token_result = build_test_token_result(
         scenario_id=scenario_id,
@@ -695,6 +714,7 @@ def execute_scenario_run(
         candidate_cost_usd=candidate_cost_usd,
         actor_critic_scores=ac_telemetry,
         tokens_script_telemetry=tokens_script_delta,
+        system1_telemetry=system1_eval.telemetry.model_dump(),
     )
 
     # 6. Persist Telemetry Run Record (runs.db, runs.jsonl, traces/<run_id>.json)
@@ -711,7 +731,8 @@ def execute_scenario_run(
         estimated_cost_usd=candidate_cost_usd,
         metrics_dict=metrics_dict,
         actor_critic_scores=ac_telemetry,
-        jev_evaluation=jev_scenario_eval.to_dict(),
+        system1_evaluation=system1_dict,
+        jev_evaluation=system1_dict,
         exit_code=exit_code,
         trace_path=str(logger.traces_dir / f"{run_id}.json"),
         difficulty=spec["difficulty"],
@@ -736,10 +757,13 @@ def execute_scenario_run(
     result = record.to_full_dict()
     result["passed"] = overall_passed
     result["teardown_verified"] = lifecycle.all_destroyed
-    result["jev_evaluation"] = jev_scenario_eval.to_dict()
-    result["rubric_score"] = jev_scenario_eval.rubric_score
-    result["rubric_rating"] = jev_scenario_eval.rubric_rating
-    result["composite_score"] = float(jev_scenario_eval.rubric_score)
+    result["system1_evaluation"] = system1_dict
+    result["jev_evaluation"] = system1_dict  # DEPRECATED alias of system1_evaluation
+    result["system1_critic_model"] = SYSTEM1_CRITIC_ALIAS
+    result["system2_critic_model"] = getattr(panel, "critic_alias", None) if panel_summary is not None else None
+    result["rubric_score"] = system1_eval.rubric_score
+    result["rubric_rating"] = system1_eval.rubric_rating
+    result["composite_score"] = float(system1_eval.rubric_score)
     result["attached_skills"] = [s.to_summary_dict() for s in resolved_skills]
 
     if compare_skills and resolved_skills:
@@ -893,29 +917,15 @@ def execute_suite_run(
         tokens_script_telemetry=suite_provider_delta,
     )
 
-    # Jev Suite Aggregation
-    jev_orchestrator = JevOrchestrator(mode=mode)
-    suite_scenarios_eval: List[JevScenarioEvaluation] = []
+    # System 1 (Gemini Decision 1) Suite Aggregation — pure aggregation, no additional model calls
+    suite_scenarios_eval: List[System1Evaluation] = []
     for r in test_results:
-        jev_dict = r.get("jev_evaluation")
-        if jev_dict:
-            suite_scenarios_eval.append(
-                JevScenarioEvaluation(
-                    scenario_id=jev_dict["scenario_id"],
-                    difficulty=jev_dict["difficulty"],
-                    difficulty_weight=jev_dict["difficulty_weight"],
-                    eval_methods=jev_dict["eval_methods"],
-                    target_metrics=jev_dict["target_metrics"],
-                    rubric_score=jev_dict["rubric_score"],
-                    rubric_rating=jev_dict["rubric_rating"],
-                    normalized_score=jev_dict["normalized_score"],
-                    passed=jev_dict["passed"],
-                    details=jev_dict.get("details", ""),
-                )
-            )
+        s1_dict = r.get("system1_evaluation") or r.get("jev_evaluation")
+        if s1_dict:
+            suite_scenarios_eval.append(System1Evaluation.model_validate(s1_dict))
 
-    suite_jev = (
-        jev_orchestrator.aggregate_evaluations(
+    suite_s1: Optional[System1AggregateEvaluation] = (
+        System1Orchestrator(mode=mode).aggregate_evaluations(
             evaluations=suite_scenarios_eval,
             level="suite",
             model_alias=model_alias,
@@ -943,10 +953,12 @@ def execute_suite_run(
         "passed_count": passed_count,
         "passed": all_passed,
         "pass_rate": round((passed_count / max(1, total_count)) * 100.0, 2),
-        "composite_score": suite_jev.composite_score if suite_jev else 0.0,
-        "composite_normalized_score": suite_jev.composite_normalized_score if suite_jev else 0.0,
-        "composite_rubric_rating": suite_jev.composite_rubric_rating if suite_jev else "Unknown",
-        "jev_evaluation": suite_jev.to_dict() if suite_jev else {},
+        "composite_score": suite_s1.composite_score if suite_s1 else 0.0,
+        "composite_normalized_score": suite_s1.composite_normalized_score if suite_s1 else 0.0,
+        "composite_rubric_rating": suite_s1.composite_rubric_rating if suite_s1 else "Unknown",
+        "system1_critic_model": SYSTEM1_CRITIC_ALIAS,
+        "system1_evaluation": suite_s1.to_dict() if suite_s1 else {},
+        "jev_evaluation": suite_s1.to_dict() if suite_s1 else {},  # DEPRECATED alias
         "duration_ms": suite_timing["total_duration_ms"],
         "duration_seconds": suite_timing["total_duration_seconds"],
         "input_tokens": suite_token_usage["total_input_tokens"],
@@ -963,6 +975,8 @@ def execute_suite_run(
                 "exit_code": r["exit_code"],
                 "rubric_score": r.get("rubric_score", 3),
                 "rubric_rating": r.get("rubric_rating", "Acceptable / Functional"),
+                "system1_critic_model": r.get("system1_critic_model", SYSTEM1_CRITIC_ALIAS),
+                "system1_evaluation": r.get("system1_evaluation", {}),
                 "duration_ms": r["duration_ms"],
                 "duration_seconds": r["duration_seconds"],
                 "input_tokens": r["input_tokens"],
@@ -1111,29 +1125,15 @@ def execute_framework_run(
         tokens_script_telemetry=fw_provider_delta,
     )
 
-    # Jev Framework-level Aggregation across all suites
-    all_framework_scenarios_eval: List[JevScenarioEvaluation] = []
+    # System 1 (Gemini Decision 1) Framework-level Aggregation across all suites
+    all_framework_scenarios_eval: List[System1Evaluation] = []
     for s_res in suite_results:
-        s_jev = s_res.get("jev_evaluation", {})
-        for sc_data in s_jev.get("scenarios", []):
-            all_framework_scenarios_eval.append(
-                JevScenarioEvaluation(
-                    scenario_id=sc_data["scenario_id"],
-                    difficulty=sc_data["difficulty"],
-                    difficulty_weight=sc_data["difficulty_weight"],
-                    eval_methods=sc_data["eval_methods"],
-                    target_metrics=sc_data["target_metrics"],
-                    rubric_score=sc_data["rubric_score"],
-                    rubric_rating=sc_data["rubric_rating"],
-                    normalized_score=sc_data["normalized_score"],
-                    passed=sc_data["passed"],
-                    details=sc_data.get("details", ""),
-                )
-            )
+        s_eval = s_res.get("system1_evaluation") or s_res.get("jev_evaluation") or {}
+        for sc_data in s_eval.get("scenarios", []):
+            all_framework_scenarios_eval.append(System1Evaluation.model_validate(sc_data))
 
-    jev_orchestrator = JevOrchestrator(mode=mode)
-    fw_jev = (
-        jev_orchestrator.aggregate_evaluations(
+    fw_s1: Optional[System1AggregateEvaluation] = (
+        System1Orchestrator(mode=mode).aggregate_evaluations(
             evaluations=all_framework_scenarios_eval,
             level="framework",
             model_alias=model_alias,
@@ -1161,12 +1161,14 @@ def execute_framework_run(
         "passed_count": passed_tests,
         "passed": all_passed,
         "pass_rate": round((passed_tests / max(1, total_tests)) * 100.0, 2),
-        "composite_score": fw_jev.composite_score if fw_jev else 0.0,
-        "composite_normalized_score": fw_jev.composite_normalized_score if fw_jev else 0.0,
-        "composite_rubric_rating": fw_jev.composite_rubric_rating if fw_jev else "Unknown",
-        "difficulty_scores": fw_jev.difficulty_scores if fw_jev else {},
-        "target_metrics_summary": fw_jev.target_metrics_summary if fw_jev else {},
-        "jev_evaluation": fw_jev.to_dict() if fw_jev else {},
+        "composite_score": fw_s1.composite_score if fw_s1 else 0.0,
+        "composite_normalized_score": fw_s1.composite_normalized_score if fw_s1 else 0.0,
+        "composite_rubric_rating": fw_s1.composite_rubric_rating if fw_s1 else "Unknown",
+        "difficulty_scores": fw_s1.difficulty_scores if fw_s1 else {},
+        "target_metrics_summary": fw_s1.target_metrics_summary if fw_s1 else {},
+        "system1_critic_model": SYSTEM1_CRITIC_ALIAS,
+        "system1_evaluation": fw_s1.to_dict() if fw_s1 else {},
+        "jev_evaluation": fw_s1.to_dict() if fw_s1 else {},  # DEPRECATED alias
         "duration_ms": framework_timing["total_duration_ms"],
         "duration_seconds": framework_timing["total_duration_seconds"],
         "input_tokens": framework_token_usage["total_input_tokens"],

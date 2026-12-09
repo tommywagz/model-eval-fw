@@ -463,6 +463,7 @@ class HarborPodmanRunner:
         use_vertex: Optional[bool] = None,
         skills: Optional[List[Any]] = None,
         compare_skills: bool = False,
+        auth_mode: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Package a Test Scenario as a Harbor Job and run all Individual Tests as Harbor Tasks.
 
@@ -606,8 +607,9 @@ class HarborPodmanRunner:
             encoding="utf-8",
         )
 
-        # Also run devbench's scenario telemetry & Jev critic orchestration so all standard
-        # devbench report fields, SQLite/JSONL telemetry, and Actor-Critic scores are populated.
+        # Also run devbench's scenario telemetry, the System 1 baseline critic (Gemini Decision 1 via
+        # Vertex AI, connected like the MIQ) and the System 2 Actor-Critic panel so all standard
+        # devbench report fields, SQLite/JSONL telemetry, and critic scores are populated.
         with job_timer.phase("devbench_critic_and_telemetry"):
             scenario_eval = execute_scenario_run(
                 scenario_id=scenario_id,
@@ -629,6 +631,7 @@ class HarborPodmanRunner:
                 critic_project_id=critic_project_id,
                 critic_location=critic_location,
                 use_vertex=use_vertex,
+                auth_mode=auth_mode,
                 skills=skills,
                 compare_skills=compare_skills,
             )
@@ -743,6 +746,8 @@ class HarborPodmanRunner:
                     "tasks_passed": r["harbor"]["tasks_passed"],
                     "mean_reward": r["harbor"]["mean_reward"],
                     "rubric_score": r.get("rubric_score", 3),
+                    "system1_critic_model": r.get("system1_critic_model", "gemini-decision-1"),
+                    "system1_evaluation": r.get("system1_evaluation", {}),
                     "job_yaml_path": r["harbor"]["job_yaml_path"],
                 }
                 for r in job_results
@@ -1300,6 +1305,7 @@ def run_harbor_scenario_job(
     use_vertex: Optional[bool] = None,
     skills: Optional[List[Any]] = None,
     compare_skills: bool = False,
+    auth_mode: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Convenience function to package and run a single scenario as a Harbor Job."""
     runner = HarborRunner(
@@ -1331,6 +1337,7 @@ def run_harbor_scenario_job(
         use_vertex=use_vertex,
         skills=skills,
         compare_skills=compare_skills,
+        auth_mode=auth_mode,
     )
 
 

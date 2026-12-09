@@ -66,10 +66,14 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--no-critics",
+        "--system1-only",
         "--jev-only",
         dest="no_critics",
         action="store_true",
-        help="Bypass LLM critic models entirely and rely strictly on deterministic Jev evaluation",
+        help=(
+            "Skip the System 2 Actor-Critic panel and grade with the System 1 baseline critic only "
+            "(Gemini Decision 1 via Vertex AI). --jev-only is a deprecated alias."
+        ),
     )
     parser.add_argument(
         "--mode",
@@ -567,7 +571,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             "actor_critic_scores": result["actor_critic_scores"],
             "composite_score": result.get("composite_score", result.get("rubric_score", 3.0)),
             "rubric_rating": result.get("rubric_rating", "Acceptable / Functional"),
-            "jev_evaluation": result.get("jev_evaluation"),
+            "system1_critic_model": result.get("system1_critic_model"),
+            "system1_evaluation": result.get("system1_evaluation"),
+            "jev_evaluation": result.get("jev_evaluation"),  # DEPRECATED alias
             "attached_skills": result.get("attached_skills", []),
             "exit_code": result["exit_code"],
             "trace_path": result["trace_path"],

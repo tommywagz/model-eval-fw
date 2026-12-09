@@ -47,6 +47,12 @@ def get_runtime_models() -> Dict[str, Dict[str, Any]]:
         return {k: dict(v) for k, v in _RUNTIME_MODELS.items()}
 
 
+#: Registry alias of the canonical System 1 baseline critic (Gemini Decision 1 on Vertex AI).
+SYSTEM1_CRITIC_ALIAS = "gemini-decision-1"
+#: Environment variables that override the Vertex publisher model ID served for the System 1 critic.
+SYSTEM1_MODEL_NAME_ENV_VARS = ("GEMINI_DECISION_1_MODEL_NAME", "SYSTEM1_CRITIC_MODEL")
+
+
 DEFAULT_MODELS_FALLBACK: Dict[str, Dict[str, Any]] = {
     "gemini-3.5-flash": {
         "provider": "vertex_genai",
@@ -320,6 +326,19 @@ DEFAULT_MODELS_FALLBACK: Dict[str, Dict[str, Any]] = {
         "cost_per_1k_output_usd": 0.00050,
         "generation_defaults": {"temperature": 0.0, "max_output_tokens": 4096, "seed": 42},
     },
+    # System 1 baseline critic: Gemini Decision 1 on Vertex AI (same VertexGenAIClient path as MIQs).
+    SYSTEM1_CRITIC_ALIAS: {
+        "provider": "vertex_genai",
+        "model_name": "gemini-decision-1",
+        "project_id": "devbench-eval-sandbox",
+        "location": "global",
+        "role": "critic",
+        "system": "system1",
+        "display_name": "Gemini Decision 1 (Vertex AI)",
+        "cost_per_1k_input_usd": 0.00050,
+        "cost_per_1k_output_usd": 0.00200,
+        "generation_defaults": {"temperature": 0.0, "max_output_tokens": 4096, "top_p": 0.95, "seed": 42},
+    },
     "critic-qwen": {
         "provider": "vertex_endpoint",
         "model_name": "Qwen/Qwen2.5-72B-Instruct",
@@ -461,6 +480,18 @@ def get_model_client(
 
     cfg = dict(registry[alias])
     is_runtime = bool(cfg.pop("_runtime", False))
+    # Display/metadata-only registry keys are not provider constructor arguments.
+    cfg.pop("display_name", None)
+    cfg.pop("system", None)
+
+    # System 1 critic (Gemini Decision 1): allow a versioned Vertex publisher model ID override.
+    if alias == SYSTEM1_CRITIC_ALIAS and "model_name" not in overrides:
+        for env_var in SYSTEM1_MODEL_NAME_ENV_VARS:
+            env_model = (os.environ.get(env_var) or "").strip()
+            if env_model:
+                validate_model_version(alias, env_model)
+                cfg["model_name"] = env_model
+                break
 
     env_project = (
         project_id
