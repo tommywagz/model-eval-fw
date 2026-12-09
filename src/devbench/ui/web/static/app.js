@@ -5,7 +5,33 @@
  * Live Hierarchical Telemetry, and Git Repository Export.
  */
 
+const STUDIO_TABS = ["setup", "models", "harness", "critic", "scenarios", "run", "results"];
+
+const STUDIO_TAB_LABELS = {
+  setup: "Initial Setup",
+  models: "Model Selection",
+  harness: "Harness & Skills",
+  critic: "Critic Selection",
+  scenarios: "Scenario Suite",
+  run: "Run & Telemetry",
+  results: "Results & Export",
+};
+
+const SECTION_TO_TAB = {
+  "gcp-config-panel": "setup",
+  "section-select-models": "models",
+  "section-select-harness": "harness",
+  "section-attach-skills": "harness",
+  "section-select-critic": "critic",
+  "section-use-case-suite": "scenarios",
+  "section-run-eval": "run",
+  "eval-report-section": "results",
+  "repo-export-section": "results",
+};
+
 const state = {
+  activeTab: "setup",
+  sidebarCollapsed: false,
   gcpProject: "",
   gcpLocation: "us-central1",
   assessmentMode: "gcp", // "gcp" | "curl" | "api"
@@ -21,6 +47,17 @@ const state = {
   selectedModelId: "gemini-3.5-flash",
   selectedCriticModelId: "gemini-3.8-flash",
   selectedCriticLocation: "us-central1",
+  system1Critic: {
+    id: "gemini-decision-1",
+    model_name: "gemini-decision-1",
+    display_name: "Gemini Decision 1 (Vertex AI)",
+    short_name: "Gemini Decision 1",
+    provider_label: "Google Cloud Vertex AI",
+    badge: "System 1 Baseline Critic",
+    always_on: true,
+    invariance_controls: { temperature: 0.0, seed: 42 },
+    pricing: { cost_per_1k_input_usd: 0.0005, cost_per_1k_output_usd: 0.002 },
+  },
   allHarnesses: [],
   defaultHarnesses: [],
   dropdownHarnesses: [],
@@ -34,6 +71,7 @@ const state = {
   activeScenarioId: "storage_operations",
   activeSuiteSpec: null,
   activeRunData: null,
+  lastReportData: null,
   isEvaluating: false,
   pollTimer: null,
   localTimer: null,
@@ -220,12 +258,15 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 async function initStudio() {
-  initQuickNavScrollSpy();
+  initStudioTabs();
+  renderSystem1CriticCard();
   renderCriticCards();
   renderCriticDropdown();
   updateActiveCriticIndicator();
   updateActiveCriticLocationIndicator();
+  syncExecutionModeBadge();
   await Promise.all([
+    fetchStudioConfig(),
     fetchModels(),
     fetchHarnesses(),
     fetchAvailableSkills(),
@@ -233,6 +274,272 @@ async function initStudio() {
     fetchTokenTelemetry(),
     loadAuthStatus(),
   ]);
+  updateTabCompletionIndicators();
+}
+
+async function fetchStudioConfig() {
+  try {
+    const res = await fetch("/api/config");
+    const data = await readJsonResponse(res);
+    if (data && data.system1_critic) {
+      state.system1Critic = { ...state.system1Critic, ...data.system1_critic };
+      renderSystem1CriticCard();
+    }
+  } catch (err) {
+    // Fallback to default System 1 descriptor if /api/config is unavailable
+  }
+}
+
+function renderSystem1CriticCard() {
+  const s1 = state.system1Critic || {};
+  const displayName = s1.display_name || "Gemini Decision 1 (Vertex AI)";
+  const shortName = s1.short_name || "Gemini Decision 1";
+  const modelId = s1.id || s1.model_name || "gemini-decision-1";
+  const project = s1.project_id || state.gcpProject || "devbench-eval-sandbox";
+  const location = s1.location || state.gcpLocation || "us-central1";
+  const inv = s1.invariance_controls || { temperature: 0.0, seed: 42 };
+  const pricing = s1.pricing || { cost_per_1k_input_usd: 0.0005, cost_per_1k_output_usd: 0.002 };
+
+  const nameEl = document.getElementById("system1-critic-name");
+  if (nameEl) nameEl.textContent = `System 1 Baseline Critic: ${displayName}`;
+  const modelIdEl = document.getElementById("system1-model-id");
+  if (modelIdEl) modelIdEl.textContent = modelId;
+  const projEl = document.getElementById("system1-project-label");
+  if (projEl) projEl.textContent = project;
+  const locEl = document.getElementById("system1-location-label");
+  if (locEl) locEl.textContent = location;
+  const invEl = document.getElementById("system1-invariance-label");
+  if (invEl) invEl.textContent = `temp=${Number(inv.temperature ?? 0).toFixed(1)} • seed=${inv.seed ?? 42}`;
+  const priceEl = document.getElementById("system1-pricing-label");
+  if (priceEl) {
+    const inM = (Number(pricing.cost_per_1k_input_usd || 0.0005) * 1000).toFixed(2);
+    const outM = (Number(pricing.cost_per_1k_output_usd || 0.002) * 1000).toFixed(2);
+    priceEl.textContent = `$${inM}/M in • $${outM}/M out`;
+  }
+
+  const railS1 = document.getElementById("rail-summary-system1");
+  if (railS1) railS1.textContent = shortName;
+  const headerS1 = document.getElementById("header-s1-chip");
+  if (headerS1) headerS1.textContent = `System 1: ${shortName}`;
+  const preflightS1 = document.getElementById("preflight-system1");
+  if (preflightS1) preflightS1.textContent = displayName;
+}
+
+// ============================================================================
+// GCP Console WAI-ARIA Tabbed Workflow & Sidebar Controllers
+// ============================================================================
+
+function parseTabFromHash() {
+  const hash = (window.location.hash || "").replace(/^#/, "");
+  if (hash.startsWith("tab-")) {
+    const key = hash.slice(4);
+    if (STUDIO_TABS.includes(key)) return key;
+  }
+  if (STUDIO_TABS.includes(hash)) return hash;
+  return null;
+}
+
+function initStudioTabs() {
+  const tablist = document.getElementById("studio-tablist");
+  if (!tablist) return;
+
+  const tabs = Array.from(tablist.querySelectorAll('[role="tab"][data-tab]'));
+  tabs.forEach((tabBtn) => {
+    tabBtn.addEventListener("click", () => {
+      const key = tabBtn.getAttribute("data-tab");
+      if (key) switchStudioTab(key, { focusTab: false, updateHash: true });
+    });
+  });
+
+  tablist.addEventListener("keydown", (e) => {
+    const currentIndex = STUDIO_TABS.indexOf(state.activeTab);
+    if (currentIndex === -1) return;
+
+    let nextIndex = null;
+    if (e.key === "ArrowRight") {
+      nextIndex = (currentIndex + 1) % STUDIO_TABS.length;
+    } else if (e.key === "ArrowLeft") {
+      nextIndex = (currentIndex - 1 + STUDIO_TABS.length) % STUDIO_TABS.length;
+    } else if (e.key === "Home") {
+      nextIndex = 0;
+    } else if (e.key === "End") {
+      nextIndex = STUDIO_TABS.length - 1;
+    }
+
+    if (nextIndex !== null) {
+      e.preventDefault();
+      switchStudioTab(STUDIO_TABS[nextIndex], { focusTab: true, updateHash: true });
+    }
+  });
+
+  window.addEventListener("hashchange", () => {
+    const fromHash = parseTabFromHash();
+    if (fromHash && fromHash !== state.activeTab) {
+      switchStudioTab(fromHash, { focusTab: false, updateHash: false });
+    }
+  });
+
+  let savedTab = null;
+  try {
+    savedTab = window.sessionStorage ? window.sessionStorage.getItem("devbench_active_tab") : null;
+  } catch (err) {
+    savedTab = null;
+  }
+
+  const initialTab = parseTabFromHash() || (STUDIO_TABS.includes(savedTab) ? savedTab : "setup");
+  switchStudioTab(initialTab, { focusTab: false, updateHash: false });
+}
+
+function switchStudioTab(tabKey, options = {}) {
+  const key = STUDIO_TABS.includes(tabKey) ? tabKey : "setup";
+  const { focusTab = false, updateHash = true } = options;
+  state.activeTab = key;
+
+  STUDIO_TABS.forEach((t) => {
+    const tabBtn = document.getElementById(`tab-${t}`);
+    const panel = document.getElementById(`panel-${t}`);
+    const isActive = t === key;
+
+    if (tabBtn) {
+      tabBtn.classList.toggle("is-active", isActive);
+      tabBtn.setAttribute("aria-selected", isActive ? "true" : "false");
+      tabBtn.setAttribute("tabindex", isActive ? "0" : "-1");
+      if (isActive && focusTab) {
+        tabBtn.focus();
+      }
+    }
+    if (panel) {
+      panel.classList.toggle("is-active", isActive);
+      panel.hidden = !isActive;
+    }
+  });
+
+  const breadcrumb = document.getElementById("active-tab-breadcrumb");
+  if (breadcrumb) {
+    breadcrumb.textContent = STUDIO_TAB_LABELS[key] || key;
+  }
+
+  try {
+    if (window.sessionStorage) {
+      window.sessionStorage.setItem("devbench_active_tab", key);
+    }
+  } catch (err) {
+    // Ignore storage quota / privacy mode errors
+  }
+
+  if (updateHash && window.history && typeof window.history.replaceState === "function") {
+    const targetHash = `#tab-${key}`;
+    if (window.location.hash !== targetHash) {
+      window.history.replaceState(null, "", targetHash);
+    }
+  }
+
+  updateTabCompletionIndicators();
+  if (typeof window.scrollTo === "function") {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+}
+
+function navigateStudioTabDelta(delta) {
+  const idx = STUDIO_TABS.indexOf(state.activeTab);
+  if (idx === -1) return;
+  const nextIdx = Math.max(0, Math.min(STUDIO_TABS.length - 1, idx + delta));
+  if (nextIdx !== idx) {
+    switchStudioTab(STUDIO_TABS[nextIdx], { focusTab: false, updateHash: true });
+  }
+}
+
+function toggleConsoleSidebar() {
+  const sidebar = document.getElementById("assessment-mode-sidebar");
+  const btn = document.getElementById("sidebar-toggle-btn");
+  if (!sidebar) return;
+  state.sidebarCollapsed = !state.sidebarCollapsed;
+  sidebar.classList.toggle("is-collapsed", state.sidebarCollapsed);
+  if (btn) {
+    btn.setAttribute("aria-expanded", state.sidebarCollapsed ? "false" : "true");
+  }
+}
+
+function filterHarnessSkillsView(view, btn) {
+  const harnessSec = document.getElementById("section-select-harness");
+  const skillsSec = document.getElementById("section-attach-skills");
+  if (harnessSec) harnessSec.style.display = view === "skills" ? "none" : "block";
+  if (skillsSec) skillsSec.style.display = view === "harness" ? "none" : "block";
+
+  document.querySelectorAll(".gcp-subfilter-btn").forEach((el) => {
+    el.classList.toggle("active", el === btn || el.getAttribute("data-subfilter") === view);
+  });
+}
+
+function syncExecutionModeBadge() {
+  const badge = document.getElementById("header-exec-mode-badge");
+  const textEl = document.getElementById("header-exec-mode-text");
+  if (!badge || !textEl) return;
+
+  const checkedRadio = document.querySelector('input[name="exec-mode"]:checked');
+  const execMode = checkedRadio ? checkedRadio.value : "mock";
+  const isLive = execMode === "live";
+
+  badge.classList.toggle("mode-live", isLive);
+  badge.classList.toggle("mode-mock", !isLive);
+  if (state.assessmentMode === "curl" && !isLive) {
+    textEl.textContent = "cURL Preview (Mock)";
+  } else {
+    textEl.textContent = isLive ? "Live Vertex AI" : "Mock Sandbox";
+  }
+}
+
+function updateTabCompletionIndicators() {
+  const hasReport = Boolean(
+    state.lastReportData &&
+      Array.isArray(state.lastReportData.test_results) &&
+      state.lastReportData.test_results.length > 0
+  );
+  const statusMap = {
+    setup: Boolean(state.gcpProject),
+    models: Boolean(state.selectedModelId),
+    harness: Boolean(state.selectedHarnessId),
+    critic: Boolean(state.system1Critic && state.selectedCriticModelId),
+    scenarios: Array.isArray(state.customSuiteItems) && state.customSuiteItems.length > 0,
+    run: Boolean(state.activeRunData && state.activeRunData.status === "COMPLETED"),
+    results: hasReport,
+  };
+
+  STUDIO_TABS.forEach((key) => {
+    const tabBtn = document.getElementById(`tab-${key}`);
+    if (!tabBtn) return;
+    tabBtn.setAttribute("data-complete", statusMap[key] ? "true" : "false");
+    if (key === "run" && state.isEvaluating) {
+      tabBtn.setAttribute("data-status", "running");
+    } else {
+      tabBtn.removeAttribute("data-status");
+    }
+  });
+
+  // Keep left rail context & preflight strip synced
+  const modelObj = (state.allModels || []).find((m) => m.id === state.selectedModelId);
+  const modelLabel = modelObj ? modelObj.name : state.selectedModelId || "None";
+  const harnessObj = (state.allHarnesses || []).find((h) => h.id === state.selectedHarnessId);
+  const harnessLabel = harnessObj ? harnessObj.name : state.selectedHarnessId || "AGY";
+  const criticOpt = DEFAULT_CRITIC_OPTIONS.find((c) => c.id === state.selectedCriticModelId);
+  const criticModelObj = (state.allModels || []).find((m) => m.id === state.selectedCriticModelId);
+  const criticLabel = criticOpt ? criticOpt.name : criticModelObj ? criticModelObj.name : state.selectedCriticModelId;
+  const testCount = (state.customSuiteItems || []).length;
+  const suiteCountText = `${testCount} test${testCount === 1 ? "" : "s"}`;
+
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+  setTxt("rail-summary-project", state.gcpProject || "devbench-eval-sandbox");
+  setTxt("rail-summary-miq", modelLabel);
+  setTxt("rail-summary-harness", harnessLabel);
+  setTxt("rail-summary-suite", suiteCountText);
+  setTxt("header-miq-chip", `MIQ: ${modelLabel}`);
+  setTxt("preflight-miq", modelLabel);
+  setTxt("preflight-harness", harnessLabel);
+  setTxt("preflight-system2", criticLabel);
+  setTxt("preflight-suite-count", suiteCountText);
 }
 
 async function fetchHarnesses() {
@@ -337,6 +644,7 @@ function selectHarness(harnessId) {
 
   updateActiveHarnessIndicator();
   updateHarnessWarning();
+  updateTabCompletionIndicators();
 }
 
 function onSelectDropdownHarness(harnessId) {
@@ -480,6 +788,15 @@ function applyModelsSnapshot(data) {
   state.gcpProject = data.project_id || state.gcpProject;
   state.gcpLocation = data.location || state.gcpLocation;
   state.linkStatus = data.link_status || {};
+  if (data.system1_critic) {
+    state.system1Critic = { ...state.system1Critic, ...data.system1_critic };
+  } else {
+    state.system1Critic = {
+      ...state.system1Critic,
+      project_id: state.gcpProject,
+      location: state.gcpLocation,
+    };
+  }
   state.allModels = sortModelsByProviderAndRelease(data.models || []);
   state.models = state.allModels;
   state.defaultModels = sortModelsByProviderAndRelease(data.default_models || state.allModels.filter((m) => m.is_default && m.enabled));
@@ -492,6 +809,7 @@ function applyModelsSnapshot(data) {
   }
 
   updateGcpHeaderUI();
+  renderSystem1CriticCard();
   updateInternalPermissionsBar();
   renderGcpMiqToggles(state.allModels);
   renderModelCards(state.defaultModels);
@@ -502,6 +820,7 @@ function applyModelsSnapshot(data) {
   updateActiveCriticIndicator();
   updateHarnessWarning();
   updateMiqTogglesSelection(state.selectedModelId);
+  updateTabCompletionIndicators();
 }
 
 async function fetchModels() {
@@ -594,7 +913,7 @@ function selectAssessmentMode(mode) {
   if (curlPanel) curlPanel.style.display = mode === "curl" ? "flex" : "none";
   if (apiPanel) apiPanel.style.display = mode === "api" ? "flex" : "none";
 
-  // Synchronize execution mode radio in Step 3
+  // Synchronize execution mode radio in Run & Telemetry tab
   if (mode === "curl") {
     const mockRadio = document.querySelector('input[name="exec-mode"][value="mock"]');
     if (mockRadio) mockRadio.checked = true;
@@ -602,6 +921,7 @@ function selectAssessmentMode(mode) {
     const liveRadio = document.querySelector('input[name="exec-mode"][value="live"]');
     if (liveRadio) liveRadio.checked = true;
   }
+  syncExecutionModeBadge();
 
   // Update curl sample preview endpoint
   updateCurlPreview();
@@ -727,9 +1047,7 @@ async function loadAuthStatus() {
 }
 
 function toggleGcpConfigPanel() {
-  const panel = document.getElementById("gcp-config-panel");
-  if (!panel) return;
-  panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  switchStudioTab("setup", { focusTab: false, updateHash: true });
   const input = document.getElementById("gcp-project-input");
   if (input) input.focus();
 }
@@ -1356,6 +1674,7 @@ function selectModel(modelId) {
 
   // 7. Update Available Models cards button and highlighting
   updateMiqTogglesSelection(modelId);
+  updateTabCompletionIndicators();
 }
 
 function updateMiqTogglesSelection(modelId) {
@@ -1685,14 +2004,14 @@ const DEFAULT_CRITIC_OPTIONS = [
   },
   {
     id: "none",
-    name: "No LLM Critic (Jev Only)",
-    brand: "jev",
-    provider: "DevBench Hermetic Engine",
-    badge: "0 Quota / 0 Spend",
-    badgeClass: "badge-speed",
-    tags: ["Deterministic Only", "Bypass 429 Errors", "Zero Spend"],
-    description: "Bypasses all LLM critic requests completely. Evaluates candidate outputs purely with ground-truth assertions and Jev scoring.",
-    pricing: "Zero LLM Spend",
+    name: "No System 2 Panel (Gemini Decision 1 Only)",
+    brand: "gemini",
+    provider: "Google Cloud Vertex AI (System 1 Only)",
+    badge: "System 1 Only",
+    badgeClass: "badge-recommended",
+    tags: ["Gemini Decision 1 Active", "Skip System 2 Panel", "Lower Spend"],
+    description: "Skips the System 2 Actor-Critic panel. Gemini Decision 1 (Vertex AI) still evaluates every run with a deterministic 1–5 rubric.",
+    pricing: "System 1 Vertex Spend Only",
   },
   {
     id: "auto",
@@ -1716,6 +2035,7 @@ function selectCriticModel(criticId) {
     dropdown.value = criticId;
   }
   updateActiveCriticIndicator();
+  updateTabCompletionIndicators();
 }
 
 function updateActiveCriticIndicator() {
@@ -2082,6 +2402,7 @@ function renderCustomSuiteTray() {
 
   if (stdBadge) stdBadge.textContent = `${stdCount} Standard`;
   if (custBadge) custBadge.textContent = `${custCount} Custom`;
+  updateTabCompletionIndicators();
 
   if (state.customSuiteItems.length === 0) {
     listEl.innerHTML = `
@@ -2318,9 +2639,12 @@ async function startEvaluation() {
   document.getElementById("timer-status-badge").textContent = `Running (${agentHarness})`;
   document.getElementById("timer-status-badge").className = "badge badge-recommended";
 
-  // Hide export and previous results
+  // Hide export, previous results, and completion banner
   document.getElementById("results-container").style.display = "none";
   document.getElementById("repo-export-section").style.display = "none";
+  const completeBanner = document.getElementById("run-complete-banner");
+  if (completeBanner) completeBanner.style.display = "none";
+  updateTabCompletionIndicators();
 
   // Start local live timer ticker
   state.localStartTime = Date.now();
@@ -2400,8 +2724,10 @@ function pollEvaluationStatus(runId) {
         }
         if (data.status === "COMPLETED") prepareRepositoryExport(data);
         fetchTokenTelemetry();
-        const reportSection = document.getElementById("eval-report-section");
-        if (reportSection) reportSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        const completeBanner = document.getElementById("run-complete-banner");
+        if (completeBanner) completeBanner.style.display = "block";
+        updateTabCompletionIndicators();
+        switchStudioTab("results", { focusTab: false, updateHash: true });
       }
     } catch (err) {
       console.error("Polling error:", err);
@@ -2420,6 +2746,7 @@ function stopEvaluationUI(label = "Complete") {
   btn.innerHTML = `<span class="btn-icon">${ICONS.play}</span> Run Assessment`;
   document.getElementById("timer-status-badge").textContent = label;
   document.getElementById("timer-status-badge").className = `badge ${label === "Complete" ? "badge-speed" : "badge-danger"}`;
+  updateTabCompletionIndicators();
 }
 
 // ============================================================================
@@ -2430,6 +2757,9 @@ function renderReport(data) {
   const section = document.getElementById("eval-report-section");
   if (!section) return;
   section.style.display = "block";
+
+  const emptyState = document.getElementById("results-empty-state");
+  if (emptyState) emptyState.style.display = "none";
 
   const rows = Array.isArray(data.test_results) ? data.test_results : [];
   const report = data.report || {};
@@ -2454,17 +2784,22 @@ function renderReport(data) {
     const modelName = report.model_name || data.model_alias || state.selectedModelId;
     const harnessName = report.harness_name || data.agent_harness || state.selectedHarnessId;
     const where = report.gcp_project_id || data.gcp_project_id || state.gcpProject;
+    const s1Label = report.system1_critic_display_name || "Gemini Decision 1 (Vertex AI)";
     const skillsLabel = attachedSkills.length
       ? ` • <strong>${attachedSkills.length} Skill${attachedSkills.length > 1 ? "s" : ""}</strong> (${attachedSkills.map((s) => escapeHtml(s.name || s.id)).join(", ")})`
       : " • Baseline (0 Skills)";
-    subtitle.innerHTML = `MIQ <strong>${escapeHtml(modelName)}</strong> hosted by <strong>${escapeHtml(harnessName)}</strong> • Project <code>${escapeHtml(where)}</code> • ${escapeHtml(report.execution_mode || data.execution_mode || "")} mode${report.harbor || data.harbor ? " • Harbor " + escapeHtml(report.environment_type || data.environment_type || "") : ""}${skillsLabel}`;
+    subtitle.innerHTML = `MIQ <strong>${escapeHtml(modelName)}</strong> • Harness <strong>${escapeHtml(harnessName)}</strong> • System 1: <strong>${escapeHtml(s1Label)}</strong> • Project <code>${escapeHtml(where)}</code> • ${escapeHtml(report.execution_mode || data.execution_mode || "")} mode${report.harbor || data.harbor ? " • Harbor " + escapeHtml(report.environment_type || data.environment_type || "") : ""}${skillsLabel}`;
   }
 
   const warningsBox = document.getElementById("eval-report-warnings");
   const warnings = (report.warnings || data.warnings || []).filter(Boolean);
   if (warningsBox) {
     const errorLine = data.status === "FAILED" && data.error ? [`Run failed: ${data.error}`] : [];
-    const all = [...warnings, ...errorLine];
+    const fallbackNote =
+      Number(report.system1_fallback_tests || 0) > 0
+        ? [`System 1 (Gemini Decision 1) used deterministic fallback on ${report.system1_fallback_tests} test(s); inspect the System 1 breakdown below for Vertex AI diagnostics.`]
+        : [];
+    const all = [...warnings, ...fallbackNote, ...errorLine];
     warningsBox.style.display = all.length ? "block" : "none";
     warningsBox.innerHTML = all.map((w) => `<div style="display:flex;align-items:center;gap:6px;margin:2px 0;">${ICONS.warning} <span>${escapeHtml(w)}</span></div>`).join("");
   }
@@ -2476,15 +2811,27 @@ function renderReport(data) {
   // Score normalization: if on 1-5 rubric scale, scale to 0-100%; if already 0-100%, clamp to max 100%
   const avgCriticPercent = rawAvg <= 5.0 && rawAvg > 0 ? rawAvg * 20.0 : Math.min(100, Math.max(0, rawAvg));
   const avgCriticFive = (avgCriticPercent / 20.0).toFixed(2);
+
+  const avgS1Rubric =
+    report.avg_system1_rubric_score !== undefined
+      ? Number(report.avg_system1_rubric_score)
+      : scored.length
+      ? scored.reduce((a, r) => a + Number(r.system1_rubric_score || r.rubric_score || 0), 0) / scored.length
+      : 0;
+  const totalS1Tok = report.total_system1_tokens !== undefined ? Number(report.total_system1_tokens) : sum("system1_tokens");
+  const totalS1Cost = report.total_system1_cost_usd !== undefined ? Number(report.total_system1_cost_usd) : sum("system1_cost_usd");
+
   const summary = document.getElementById("eval-report-summary");
   if (summary) {
     const cards = [
       ["Tests", `${done}/${total}`, `${rows.filter((r) => !r.is_custom).length} standard • ${rows.filter((r) => r.is_custom).length} custom`],
       ["Pass Rate", `${rows.length ? ((100 * passedCount) / rows.length).toFixed(0) : 0}%`, `${passedCount} passed • ${rows.length - passedCount} failed/error`],
-      ["Avg Critic Score", `${avgCriticPercent.toFixed(1)}%`, `Actor-critic composite (${avgCriticFive} / 5.0)`],
+      ["System 1 (Decision 1)", `${avgS1Rubric.toFixed(2)} / 5`, `Gemini Decision 1 • ${(avgS1Rubric * 20).toFixed(1)}%`],
+      ["System 2 Critic Avg", `${avgCriticPercent.toFixed(1)}%`, `Actor-critic panel (${avgCriticFive} / 5.0)`],
       ["Total Time", `${sum("wall_seconds").toFixed(2)} s`, `avg ${(rows.length ? sum("wall_seconds") / rows.length : 0).toFixed(2)} s / test`],
-      ["Total Tokens", fmtInt(sum("total_tokens")), `${fmtInt(sum("input_tokens"))} in • ${fmtInt(sum("output_tokens"))} out • ${fmtInt(sum("critic_tokens"))} critic`],
-      ["Total Cost", fmtUsd(sum("estimated_cost_usd")), `MIQ ${fmtUsd(sum("candidate_cost_usd"))} • critics ${fmtUsd(sum("critic_cost_usd"))}`],
+      ["System 1 Tokens / Cost", `${fmtInt(totalS1Tok)} tok`, `Decision 1: ${fmtUsd(totalS1Cost)}`],
+      ["Total Tokens", fmtInt(sum("total_tokens")), `${fmtInt(sum("input_tokens"))} in • ${fmtInt(sum("output_tokens"))} out • ${fmtInt(sum("critic_tokens"))} S2`],
+      ["Total Cost", fmtUsd(sum("estimated_cost_usd")), `MIQ ${fmtUsd(sum("candidate_cost_usd"))} • S1 ${fmtUsd(totalS1Cost)}`],
     ];
     summary.innerHTML = cards
       .map(
@@ -2510,7 +2857,12 @@ function renderReport(data) {
             r.harbor_tasks_total !== undefined && r.harbor_tasks_total !== null
               ? `${r.harbor_tasks_passed}/${r.harbor_tasks_total}`
               : "—";
-          const jevRubric = Number(r.rubric_score || 0).toFixed(1);
+          const s1Score = Number(r.system1_rubric_score ?? r.rubric_score ?? 0);
+          const s1Rating = r.system1_rubric_rating ? ` (${r.system1_rubric_rating})` : "";
+          const s1FallbackChip =
+            r.system1_grading_source === "deterministic_fallback"
+              ? ` <span class="badge badge-danger" title="Gemini Decision 1 fell back to deterministic grading">Fallback</span>`
+              : "";
           const rawCrit = Number(r.composite_score || 0);
           const critPercent = rawCrit <= 5.0 && rawCrit > 0 ? rawCrit * 20.0 : Math.min(100, Math.max(0, rawCrit));
           return `
@@ -2519,11 +2871,13 @@ function renderReport(data) {
             <td><strong>${escapeHtml(r.scenario_name || r.scenario_id)}</strong><div class="muted mono">${escapeHtml(r.scenario_id)}</div>${r.error ? `<div class="report-error">${escapeHtml(r.error)}</div>` : ""}</td>
             <td><span class="badge ${r.is_custom ? "badge-coding" : "badge-recommended"}">${r.is_custom ? "Custom" : "Standard"}</span></td>
             <td><span class="badge ${statusCls}">${escapeHtml(r.status)}</span></td>
-            <td class="mono">${jevRubric} / 5 • ${critPercent.toFixed(1)}%</td>
+            <td class="mono"><strong>${s1Score.toFixed(1)} / 5</strong><div class="muted">${escapeHtml(s1Rating.trim() || `${(s1Score * 20).toFixed(0)}%`)}${s1FallbackChip}</div></td>
+            <td class="mono">${critPercent.toFixed(1)}%</td>
             <td class="mono">${harborCell}</td>
             <td class="mono">${Number(r.wall_seconds || 0).toFixed(2)} s</td>
             <td class="mono">${fmtInt(r.input_tokens)}</td>
             <td class="mono">${fmtInt(r.output_tokens)}</td>
+            <td class="mono">${fmtInt(r.system1_tokens || 0)}<div class="muted">${fmtUsd(r.system1_cost_usd || 0)}</div></td>
             <td class="mono">${fmtInt(r.critic_tokens)}</td>
             <td class="mono" title="Token source: ${escapeHtml(r.token_source || "")}">${fmtUsd(r.candidate_cost_usd)}</td>
             <td class="mono"><strong>${fmtUsd(r.estimated_cost_usd)}</strong></td>
@@ -2536,7 +2890,7 @@ function renderReport(data) {
           <tr class="pending-row">
             <td>${rows.length + i + 1}</td>
             <td><strong>${escapeHtml(sid)}</strong></td>
-            <td colspan="10" class="muted">${i === 0 && data.status === "RUNNING" ? `<span style="display:inline-flex;align-items:center;gap:4px;">${ICONS.spinner} <span>Running…</span></span>` : "Queued"}</td>
+            <td colspan="12" class="muted">${i === 0 && data.status === "RUNNING" ? `<span style="display:inline-flex;align-items:center;gap:4px;">${ICONS.spinner} <span>Running…</span></span>` : "Queued"}</td>
           </tr>`
         )
         .join("");
@@ -2547,11 +2901,13 @@ function renderReport(data) {
       <tr>
         <td></td>
         <td colspan="3"><strong>Total (${rows.length} test${rows.length > 1 ? "s" : ""})</strong></td>
+        <td class="mono"><strong>avg ${avgS1Rubric.toFixed(2)} / 5</strong></td>
         <td class="mono">avg ${avgCriticPercent.toFixed(1)}%</td>
         <td></td>
         <td class="mono"><strong>${sum("wall_seconds").toFixed(2)} s</strong></td>
         <td class="mono">${fmtInt(sum("input_tokens"))}</td>
         <td class="mono">${fmtInt(sum("output_tokens"))}</td>
+        <td class="mono">${fmtInt(totalS1Tok)} / ${fmtUsd(totalS1Cost)}</td>
         <td class="mono">${fmtInt(sum("critic_tokens"))}</td>
         <td class="mono">${fmtUsd(sum("candidate_cost_usd"))}</td>
         <td class="mono"><strong>${fmtUsd(sum("estimated_cost_usd"))}</strong></td>
@@ -2560,6 +2916,7 @@ function renderReport(data) {
   }
   renderSkillComparisonPanel(data);
   state.lastReportData = data;
+  updateTabCompletionIndicators();
 }
 
 function renderSkillComparisonPanel(data) {
@@ -2704,7 +3061,10 @@ function downloadReportCsv() {
   const data = state.lastReportData;
   if (!data || !Array.isArray(data.test_results)) return;
   const cols = [
-    "scenario_id", "scenario_name", "is_custom", "status", "rubric_score", "composite_score",
+    "scenario_id", "scenario_name", "is_custom", "status",
+    "system1_critic_model", "system1_rubric_score", "system1_rubric_rating", "system1_normalized_score",
+    "system1_grading_source", "system1_tokens", "system1_cost_usd",
+    "rubric_score", "composite_score",
     "harbor_tasks_passed", "harbor_tasks_total", "wall_seconds", "duration_seconds",
     "input_tokens", "output_tokens", "critic_tokens", "total_tokens",
     "candidate_cost_usd", "critic_cost_usd", "estimated_cost_usd", "token_source", "error",
@@ -2726,34 +3086,159 @@ function updateTelemetryUI(data) {
   const phaseTimings = timing.phase_timings_ms || {};
   const candMs = phaseTimings.candidate_generation || data.latency_ms || 0;
   const sandMs = phaseTimings.sandbox_execution || 0;
+  const s1Ms = phaseTimings.system1_evaluation || 0;
   const critMs = phaseTimings.actor_critic_evaluation || 0;
-  const totalPhaseMs = Math.max(1, candMs + sandMs + critMs);
+  const totalPhaseMs = Math.max(1, candMs + sandMs + s1Ms + critMs);
 
-  document.getElementById("timing-candidate-ms").textContent = `${Math.round(candMs)} ms`;
-  document.getElementById("timing-sandbox-ms").textContent = `${Math.round(sandMs)} ms`;
-  document.getElementById("timing-critic-ms").textContent = `${Math.round(critMs)} ms`;
+  const setMs = (id, ms) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = `${Math.round(ms)} ms`;
+  };
+  const setBar = (id, ms) => {
+    const el = document.getElementById(id);
+    if (el) el.style.width = `${Math.round((ms / totalPhaseMs) * 100)}%`;
+  };
 
-  document.getElementById("bar-candidate").style.width = `${Math.round((candMs / totalPhaseMs) * 100)}%`;
-  document.getElementById("bar-sandbox").style.width = `${Math.round((sandMs / totalPhaseMs) * 100)}%`;
-  document.getElementById("bar-critic").style.width = `${Math.round((critMs / totalPhaseMs) * 100)}%`;
+  setMs("timing-candidate-ms", candMs);
+  setMs("timing-sandbox-ms", sandMs);
+  setMs("timing-system1-ms", s1Ms);
+  setMs("timing-critic-ms", critMs);
+
+  setBar("bar-candidate", candMs);
+  setBar("bar-sandbox", sandMs);
+  setBar("bar-system1", s1Ms);
+  setBar("bar-critic", critMs);
 
   const tokenUsage = data.token_usage || {};
   const inputTok = data.input_tokens || tokenUsage.candidate_input_tokens || 0;
   const outputTok = data.output_tokens || tokenUsage.candidate_output_tokens || 0;
+  const s1Tok =
+    (tokenUsage.system1 && tokenUsage.system1.total_tokens) ||
+    (data.system1_summary && data.system1_summary.total_tokens) ||
+    0;
   const criticTok = (tokenUsage.actor_critic_scores && tokenUsage.actor_critic_scores.total_tokens) || 0;
-  const totalTok = data.total_tokens || inputTok + outputTok + criticTok;
+  const totalTok = data.total_tokens || inputTok + outputTok + s1Tok + criticTok;
   const costUsd = data.estimated_cost_usd || tokenUsage.candidate_cost_usd || 0.0;
 
   document.getElementById("metric-cost").innerHTML = `$${Number(costUsd).toFixed(5)} <span class="metric-unit">USD</span>`;
   document.getElementById("stat-input-tokens").textContent = inputTok.toLocaleString();
   document.getElementById("stat-output-tokens").textContent = outputTok.toLocaleString();
+  const s1TokEl = document.getElementById("stat-system1-tokens");
+  if (s1TokEl) s1TokEl.textContent = s1Tok.toLocaleString();
   document.getElementById("stat-critic-tokens").textContent = criticTok.toLocaleString();
   document.getElementById("stat-total-tokens").textContent = totalTok.toLocaleString();
+}
+
+function renderSystem1ResultsPanel(data) {
+  const panel = document.getElementById("system1-results-panel");
+  if (!panel) return;
+
+  const scenarios = [];
+  if (data.system1_summary && Array.isArray(data.system1_summary.scenarios) && data.system1_summary.scenarios.length > 0) {
+    scenarios.push(...data.system1_summary.scenarios);
+  } else if (Array.isArray(data.test_results)) {
+    data.test_results.forEach((tr) => {
+      if (tr && tr.system1_evaluation) scenarios.push(tr.system1_evaluation);
+    });
+  } else if (data.system1_evaluation && data.system1_evaluation.scenario_id) {
+    scenarios.push(data.system1_evaluation);
+  }
+
+  if (scenarios.length === 0) {
+    panel.style.display = "none";
+    panel.innerHTML = "";
+    return;
+  }
+
+  panel.style.display = "block";
+  const summary = data.system1_summary || {};
+  const displayName = summary.critic_display_name || "Gemini Decision 1 (Vertex AI)";
+  const project = summary.project_id || data.system1_project_id || state.gcpProject || "";
+  const loc = summary.location || data.system1_location || state.gcpLocation || "";
+
+  const cardsHtml = scenarios
+    .map((ev) => {
+      const score = Number(ev.rubric_score || 0);
+      const rating = ev.rubric_rating || "";
+      const norm = Number(ev.normalized_score ?? score * 20);
+      const weighted = Number(ev.weighted_score || 0);
+      const passed = Boolean(ev.passed);
+      const tel = ev.telemetry || {};
+      const isFallback = ev.grading_source === "deterministic_fallback";
+      const checks = Array.isArray(ev.checks_evaluated) ? ev.checks_evaluated : [];
+      const anomalies = Array.isArray(ev.detected_anomalies) ? ev.detected_anomalies : [];
+      const errObj = ev.error && typeof ev.error === "object" ? ev.error : null;
+
+      const checksHtml = checks.length
+        ? `<ul class="system1-checks-list">${checks
+            .map(
+              (c) => `
+              <li>
+                <span class="${c.passed ? "check-pass" : "check-fail"}">${c.passed ? "✓" : "✕"}</span>
+                <span><strong>${escapeHtml(c.name || "check")}</strong>${c.detail ? `: ${escapeHtml(c.detail)}` : ""}</span>
+              </li>`
+            )
+            .join("")}</ul>`
+        : "";
+
+      const anomaliesHtml = anomalies.length
+        ? `<div class="system1-anomalies"><strong>Detected Anomalies:</strong> ${anomalies.map((a) => escapeHtml(a)).join(" • ")}</div>`
+        : "";
+
+      const fallbackHtml = isFallback
+        ? `<div class="system1-fallback-warning">
+            <strong>Deterministic Fallback Used:</strong> Gemini Decision 1 could not complete live Vertex AI grading for this test.
+            ${errObj && errObj.remediation ? `<div>${escapeHtml(errObj.remediation)}</div>` : ""}
+            ${errObj && errObj.model_garden_url ? `<div><a href="${escapeHtml(errObj.model_garden_url)}" target="_blank" rel="noopener noreferrer">Open Vertex AI Model Garden &nearr;</a></div>` : ""}
+          </div>`
+        : "";
+
+      return `
+        <div class="system1-scenario-card">
+          <div class="system1-scenario-top">
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+              <span class="badge ${passed ? "badge-speed" : "badge-danger"}">${passed ? "PASS" : "FAIL"}</span>
+              <strong>${escapeHtml(ev.scenario_id || "scenario")}</strong>
+              <span class="badge badge-recommended">${score}/5 ${escapeHtml(rating)}</span>
+              <span class="badge">${norm.toFixed(1)}% • Weighted ${weighted.toFixed(2)}</span>
+              ${isFallback ? `<span class="badge badge-danger">Deterministic Fallback</span>` : `<span class="badge badge-speed">Gemini Decision 1</span>`}
+            </div>
+            <span class="muted mono" style="font-size: 0.73rem;">
+              ${fmtInt(tel.total_tokens || 0)} tok • ${fmtUsd(tel.estimated_cost_usd || 0)} • ${Math.round(Number(tel.latency_ms || 0))} ms${tel.cached ? " • cached" : ""}
+            </span>
+          </div>
+          ${ev.reasoning ? `<p class="system1-reasoning">${escapeHtml(ev.reasoning)}</p>` : ""}
+          ${checksHtml}
+          ${anomaliesHtml}
+          ${fallbackHtml}
+        </div>
+      `;
+    })
+    .join("");
+
+  panel.innerHTML = `
+    <div class="system1-results-header">
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <strong>System 1 Baseline Evaluation — ${escapeHtml(displayName)}</strong>
+        <span class="badge badge-recommended">gemini-decision-1</span>
+        ${project ? `<code class="mono">${escapeHtml(project)} (${escapeHtml(loc)})</code>` : ""}
+      </div>
+      <span class="muted mono" style="font-size: 0.74rem;">
+        ${scenarios.length} scenario${scenarios.length === 1 ? "" : "s"} • temp=0.0, seed=42
+      </span>
+    </div>
+    <div class="system1-results-grid">${cardsHtml}</div>
+  `;
 }
 
 function displayEvaluationResults(data) {
   const container = document.getElementById("results-container");
   container.style.display = "block";
+
+  const emptyState = document.getElementById("results-empty-state");
+  if (emptyState) emptyState.style.display = "none";
+
+  renderSystem1ResultsPanel(data);
 
   const passed = data.passed || data.exit_code === 0;
   const statusBadge = document.getElementById("eval-status-badge");
@@ -2934,85 +3419,12 @@ async function exportToRepository() {
 }
 
 // ============================================================================
-// Quick Right-Side Navigation Dock Controllers
+// Tab Routing Helper (replaces legacy floating vertical scroll-spy dock)
 // ============================================================================
 
 function quickNavigateTo(sectionId) {
-  const el = document.getElementById(sectionId);
-  if (!el) return;
-
-  // If target is gcp-config-panel and it is currently hidden, open it
-  if (sectionId === "gcp-config-panel" && el.style.display === "none") {
-    toggleGcpConfigPanel();
+  const tabKey = SECTION_TO_TAB[sectionId] || (STUDIO_TABS.includes(sectionId) ? sectionId : null);
+  if (tabKey) {
+    switchStudioTab(tabKey, { focusTab: false, updateHash: true });
   }
-
-  // Smooth scroll to section with offset for top header
-  const headerHeight = document.querySelector(".app-header")?.offsetHeight || 60;
-  const targetPos = el.getBoundingClientRect().top + window.pageYOffset - headerHeight - 16;
-  window.scrollTo({ top: Math.max(0, targetPos), behavior: "smooth" });
-
-  // Add brief flash highlight
-  el.classList.add("section-flash-highlight");
-  setTimeout(() => el.classList.remove("section-flash-highlight"), 1600);
-
-  // Update active item in quick nav dock
-  updateActiveQuickNavItem(sectionId);
-}
-
-function quickNavigateToTop() {
-  window.scrollTo({ top: 0, behavior: "smooth" });
-  updateActiveQuickNavItem("gcp-config-panel");
-}
-
-function toggleQuickNavDock() {
-  const dock = document.getElementById("quick-nav-dock");
-  if (dock) {
-    dock.classList.toggle("collapsed");
-  }
-}
-
-function updateActiveQuickNavItem(sectionId) {
-  const items = document.querySelectorAll(".quick-nav-item");
-  items.forEach((item) => {
-    const target = item.getAttribute("data-target");
-    item.classList.toggle("active", target === sectionId);
-  });
-}
-
-function initQuickNavScrollSpy() {
-  const sectionIds = [
-    "gcp-config-panel",
-    "section-select-models",
-    "section-select-harness",
-    "section-attach-skills",
-    "section-select-critic",
-    "section-use-case-suite",
-    "section-run-eval",
-    "eval-report-section",
-  ];
-
-  let scrollTimeout = null;
-  window.addEventListener(
-    "scroll",
-    () => {
-      if (scrollTimeout) return;
-      scrollTimeout = setTimeout(() => {
-        scrollTimeout = null;
-        const scrollPos = window.pageYOffset + 200;
-        let currentId = null;
-
-        for (let i = sectionIds.length - 1; i >= 0; i--) {
-          const el = document.getElementById(sectionIds[i]);
-          if (el && el.style.display !== "none" && el.offsetTop <= scrollPos) {
-            currentId = sectionIds[i];
-            break;
-          }
-        }
-        if (currentId) {
-          updateActiveQuickNavItem(currentId);
-        }
-      }, 80);
-    },
-    { passive: true }
-  );
 }
