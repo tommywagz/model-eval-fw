@@ -3,76 +3,104 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="DevBench Evaluation Studio - Assess Frontier Models (Gemini 3.1 Pro, Gemini 3.8 Flash, Claude Opus 5.1, Claude Sonnet 5.5, Mistral Large 3) across Agent Harnesses (AGY, Jetski, Claude Code, OpenCode, Codex) in Harbor Sandboxes with Internal Google Default Permissions.">
-  <title>DevBench — Frontier Model Evaluation Studio | Google Cloud</title>
+  <meta name="description" content="DevBench Evaluation Studio — Google Cloud Platform Console interface to assess Frontier Models across Agent Harnesses in Harbor Sandboxes with Gemini Decision 1 (Vertex AI) System 1 grading.">
+  <title>DevBench Evaluation Studio — Google Cloud Console</title>
   <link rel="stylesheet" href="/styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 </head>
 <body>
-  <div class="app-container">
-    <!-- Signature Google 4-Color Accent Ribbon -->
-    <div class="google-top-ribbon" aria-hidden="true"></div>
-
-    <!-- Top Navigation Bar (Google Cloud Console / Agent Platform Studio style) -->
-    <header class="app-header">
-      <div class="header-left">
-        <div class="logo-mark" title="devbench on Google Cloud Agent Platform">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M12 2L4 6.5V17.5L12 22L20 17.5V6.5L12 2Z" stroke="#1a73e8" stroke-width="2" fill="#e8f0fe"/>
-            <path d="M12 6L16 12L12 18L8 12L12 6Z" fill="#1a73e8"/>
-            <circle cx="12" cy="12" r="2.2" fill="#ffffff"/>
+  <div class="app-container gcp-console-shell">
+    <!-- GCP Console 48px Top App Bar -->
+    <header class="app-header gcp-app-bar" role="banner">
+      <div class="header-left gcp-bar-left">
+        <button
+          type="button"
+          class="gcp-icon-btn sidebar-toggle-btn"
+          id="sidebar-toggle-btn"
+          onclick="toggleConsoleSidebar()"
+          aria-label="Toggle navigation sidebar"
+          aria-expanded="true"
+          aria-controls="assessment-mode-sidebar"
+          title="Collapse or expand navigation rail"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M3 6H21V8H3V6ZM3 11H21V13H3V11ZM3 16H21V18H3V16Z" fill="currentColor"/>
           </svg>
-        </div>
-        <div>
-          <div class="app-title-row">
-            <h1 class="app-title">DevBench Evaluation Studio</h1>
-            <!-- Powered by Harbor & Jev Badge -->
-            <div class="powered-by-bar" id="powered-by-header">
-              <span class="powered-by-label">Powered by:</span>
-              <span class="powered-brand-chip" id="harbor-logo-badge" title="Harbor Hermetic Agent Evaluation Harness">
-                <!-- Harbor Logo SVG -->
-                <svg viewBox="0 0 24 24" fill="none" aria-label="Harbor Logo">
-                  <circle cx="12" cy="12" r="10" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.8"/>
-                  <path d="M12 5V19M8 9H16M7 14C7 16.8 9.2 19 12 19C14.8 19 17 16.8 17 14" stroke="#1a73e8" stroke-width="2" stroke-linecap="round"/>
-                  <circle cx="12" cy="5" r="1.5" fill="#1a73e8"/>
-                </svg>
-                <span>Harbor</span>
-              </span>
-              <span class="powered-brand-chip" id="jev-logo-badge" title="Jev Deterministic Rubric & Verification Engine">
-                <!-- Jev Logo SVG -->
-                <svg viewBox="0 0 24 24" fill="none" aria-label="Jev Logo">
-                  <path d="M12 2L20 6V12C20 16.8 16.5 20.8 12 22C7.5 20.8 4 16.8 4 12V6L12 2Z" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.8"/>
-                  <path d="M8.5 12.2L11 14.7L15.8 9.5" stroke="#1e8e3e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span>Jev</span>
-              </span>
-            </div>
-          </div>
-          <p class="app-subtitle">Frontier Model Capability Assessment on Google Cloud Agent Platform Model Garden</p>
-        </div>
-      </div>
-
-      <div class="header-right">
-        <!-- Interactive GCP Project & Location Selector Button -->
-        <button type="button" class="status-pill gcp-selector-pill" id="gcp-status-pill" onclick="toggleGcpConfigPanel()" title="Click to configure linked GCP Project, Location, and Enabled MIQ Models">
-          <span class="status-dot online"></span>
-          <span id="gcp-status-text">GCP: devbench-eval-sandbox</span>
-          <span class="gcp-location-tag" id="gcp-header-location">us-central1</span>
-          <span style="font-size: 0.72rem; display: inline-flex; align-items: center; gap: 0.25rem;">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M19.14 12.94C19.18 12.63 19.2 12.32 19.2 12C19.2 11.68 19.18 11.37 19.14 11.06L21.46 9.25C21.67 9.09 21.73 8.78 21.59 8.54L19.39 4.73C19.25 4.49 18.96 4.4 18.73 4.49L16 5.59C15.44 5.16 14.83 4.8 14.16 4.53L13.75 1.6C13.72 1.34 13.5 1.15 13.23 1.15H8.82C8.55 1.15 8.33 1.34 8.3 1.6L7.89 4.53C7.22 4.8 6.61 5.16 6.05 5.59L3.32 4.49C3.09 4.4 2.8 4.49 2.66 4.73L0.46 8.54C0.32 8.78 0.38 9.09 0.59 9.25L2.91 11.06C2.87 11.37 2.85 11.68 2.85 12C2.85 12.32 2.87 12.63 2.91 12.94L0.59 14.75C0.38 14.91 0.32 15.22 0.46 15.46L2.66 19.27C2.8 19.51 3.09 19.6 3.32 19.51L6.05 18.41C6.61 18.84 7.22 19.2 7.89 19.47L8.3 22.4C8.33 22.66 8.55 22.85 8.82 22.85H13.23C13.5 22.85 13.72 22.66 13.75 22.4L14.16 19.47C14.83 19.2 15.44 18.84 16 18.41L18.73 19.51C18.96 19.6 19.25 19.51 19.39 19.27L21.59 15.46C21.73 15.22 21.67 14.91 21.46 14.75L19.14 12.94ZM11.02 15.5C9.09 15.5 7.52 13.93 7.52 12C7.52 10.07 9.09 8.5 11.02 8.5C12.95 8.5 14.52 10.07 14.52 12C14.52 13.93 12.95 15.5 11.02 15.5Z" fill="#1a73e8"/>
-            </svg>
-            Configure
-          </span>
         </button>
 
+        <div class="gcp-brand-lockup" title="Google Cloud — DevBench Evaluation Studio">
+          <div class="logo-mark gcp-cloud-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M12.6 4.5C9.5 4.5 6.9 6.6 6.2 9.4C3.8 9.8 2 11.9 2 14.4C2 17.2 4.3 19.5 7.1 19.5H17.8C20.1 19.5 22 17.6 22 15.3C22 13.1 20.3 11.3 18.2 11.1C17.8 7.4 15.5 4.5 12.6 4.5Z" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M12 9.5L15 13L12 16.5L9 13L12 9.5Z" fill="#1a73e8"/>
+            </svg>
+          </div>
+          <span class="gcp-product-prefix">Google Cloud</span>
+          <span class="gcp-divider-slash" aria-hidden="true">/</span>
+          <h1 class="app-title">DevBench Evaluation Studio</h1>
+        </div>
+
+        <!-- GCP Console Project Selector Pill -->
+        <button
+          type="button"
+          class="status-pill gcp-selector-pill"
+          id="gcp-status-pill"
+          onclick="toggleGcpConfigPanel()"
+          title="Configure linked GCP Project, Location, and Model Garden discovery"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2L4 6.5V17.5L12 22L20 17.5V6.5L12 2Z" stroke="#1a73e8" stroke-width="1.8" fill="#ffffff"/>
+            <circle cx="12" cy="12" r="2.5" fill="#1a73e8"/>
+          </svg>
+          <span class="status-dot online" aria-hidden="true"></span>
+          <span id="gcp-status-text">GCP: devbench-eval-sandbox</span>
+          <span class="gcp-location-tag" id="gcp-header-location">us-central1</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M7 10L12 15L17 10H7Z" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="header-right gcp-bar-right">
+        <!-- Powered by Harbor & Gemini Decision 1 (Vertex AI) -->
+        <div class="powered-by-bar" id="powered-by-header">
+          <span class="powered-by-label">Engine</span>
+          <span class="powered-brand-chip" id="harbor-logo-badge" title="Harbor Hermetic Agent Evaluation Harness">
+            <svg viewBox="0 0 24 24" fill="none" aria-label="Harbor Logo">
+              <circle cx="12" cy="12" r="10" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.8"/>
+              <path d="M12 5V19M8 9H16M7 14C7 16.8 9.2 19 12 19C14.8 19 17 16.8 17 14" stroke="#1a73e8" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="12" cy="5" r="1.5" fill="#1a73e8"/>
+            </svg>
+            <span>Harbor</span>
+          </span>
+          <span class="powered-brand-chip decision1-chip" id="gemini-decision-1-logo-badge" title="Gemini Decision 1 (Vertex AI) — System 1 Baseline Critic">
+            <svg viewBox="0 0 24 24" fill="none" aria-label="Gemini Decision 1 Logo">
+              <defs>
+                <linearGradient id="decision1HeaderGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#1a73e8"/>
+                  <stop offset="55%" stop-color="#4285f4"/>
+                  <stop offset="100%" stop-color="#1e8e3e"/>
+                </linearGradient>
+              </defs>
+              <path d="M12 2C12 7.52 16.48 12 22 12C16.48 12 12 16.48 12 22C12 16.48 7.52 12 2 12C7.52 12 12 7.52 12 2Z" fill="url(#decision1HeaderGrad)"/>
+            </svg>
+            <span>Gemini Decision 1 (Vertex AI)</span>
+          </span>
+        </div>
+
+        <!-- Vertex / Mock Mode Status Badge -->
+        <span class="gcp-mode-badge mode-mock" id="header-exec-mode-badge" title="Current assessment execution mode">
+          <span class="mode-dot" aria-hidden="true"></span>
+          <span id="header-exec-mode-text">Mock Sandbox</span>
+        </span>
+
+        <!-- Session Token Spend Pill -->
         <div class="status-pill tokens-pill" id="token-summary-pill" title="Aggregated Session Token Spend">
           <span class="token-icon" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
               <circle cx="12" cy="12" r="10" fill="#fef7e0" stroke="#f9ab00" stroke-width="1.8"/>
-              <circle cx="12" cy="12" r="7" stroke="#f9ab00" stroke-width="1.2" stroke-dasharray="2 2"/>
               <path d="M12 7V17M9.5 9.5C9.5 8.4 10.6 7.5 12 7.5C13.4 7.5 14.5 8.4 14.5 9.5C14.5 11 12 11.5 12 12.5C12 13.5 13.4 14.5 14.5 14.5M9.5 14.5C10.6 14.5 12 13.6 12 12.5" stroke="#b06000" stroke-width="1.8" stroke-linecap="round"/>
             </svg>
           </span>
@@ -81,82 +109,98 @@
       </div>
     </header>
 
-    <div class="studio-layout">
-      <!-- Assessment Mode & Authorization Sidebar (Left side) -->
-      <aside class="assessment-mode-sidebar" id="assessment-mode-sidebar" aria-label="Assessment Mode and Authorization">
+    <div class="studio-layout gcp-console-body">
+      <!-- Collapsible GCP Console Left Navigation Rail -->
+      <aside class="assessment-mode-sidebar gcp-left-rail" id="assessment-mode-sidebar" aria-label="Workspace Context and Assessment Mode">
+        <!-- Quick Workspace Context Summary -->
+        <div class="rail-context-card" id="rail-context-summary">
+          <div class="rail-section-label">WORKSPACE CONTEXT</div>
+          <div class="rail-kv-list">
+            <div class="rail-kv-row">
+              <span class="rail-kv-key">Project</span>
+              <code class="rail-kv-val" id="rail-summary-project">devbench-eval-sandbox</code>
+            </div>
+            <div class="rail-kv-row">
+              <span class="rail-kv-key">Active MIQ</span>
+              <span class="rail-kv-val" id="rail-summary-miq">Gemini 3.5 Flash</span>
+            </div>
+            <div class="rail-kv-row">
+              <span class="rail-kv-key">Harness</span>
+              <span class="rail-kv-val" id="rail-summary-harness">AGY</span>
+            </div>
+            <div class="rail-kv-row">
+              <span class="rail-kv-key">System 1</span>
+              <span class="rail-kv-val rail-s1-tag" id="rail-summary-system1">Gemini Decision 1</span>
+            </div>
+            <div class="rail-kv-row">
+              <span class="rail-kv-key">Suite</span>
+              <span class="rail-kv-val" id="rail-summary-suite">1 test</span>
+            </div>
+          </div>
+        </div>
+
         <div class="sidebar-header">
           <div class="sidebar-title-row">
-            <span class="sidebar-mode-icon" aria-hidden="true" title="Google Security Shield">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                <defs>
-                  <linearGradient id="googleShieldGrad" x1="4" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#1a73e8"/>
-                    <stop offset="100%" stop-color="#174ea6"/>
-                  </linearGradient>
-                </defs>
-                <path d="M12 2L4 5.5V11.5C4 16.5 7.4 21.1 12 22.3C16.6 21.1 20 16.5 20 11.5V5.5L12 2Z" fill="#e8f0fe" stroke="url(#googleShieldGrad)" stroke-width="1.8" stroke-linejoin="round"/>
-                <path d="M12 4.2V19.8C15.4 18.7 18 15.3 18 11.5V6.8L12 4.2Z" fill="#1a73e8" fill-opacity="0.16"/>
+            <span class="sidebar-mode-icon" aria-hidden="true" title="Google Cloud Authorization">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path d="M12 2L4 5.5V11.5C4 16.5 7.4 21.1 12 22.3C16.6 21.1 20 16.5 20 11.5V5.5L12 2Z" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.8" stroke-linejoin="round"/>
                 <path d="M9 11.8L11 13.8L15.3 9.5" stroke="#1a73e8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
             </span>
             <div>
-              <h3 class="sidebar-title">Assessment Mode</h3>
-              <p class="sidebar-sub">Select assessment &amp; authorization path</p>
+              <h2 class="sidebar-title">Assessment Mode</h2>
+              <p class="sidebar-sub">Auth &amp; execution transport</p>
             </div>
           </div>
         </div>
 
         <!-- Mode Selector Cards (GCP, curl only, API Keys) -->
         <div class="mode-selector-list" role="radiogroup" aria-label="Assessment Execution Mode">
-          <!-- Mode 1: GCP (Agent Platform / ADC) -->
           <div class="mode-select-card active" id="mode-card-gcp" data-mode="gcp" onclick="selectAssessmentMode('gcp')" role="radio" aria-checked="true" tabindex="0">
             <div class="mode-card-top">
               <div class="mode-title-wrap">
-                <span class="mode-icon-svg">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                    <path d="M18.5 10.2C17.8 6.7 14.7 4 11 4C7.2 4 4 6.8 3.5 10.5C1.5 11.2 0 13.1 0 15.5C0 18.5 2.5 21 5.5 21H18C21.3 21 24 18.3 24 15C24 12.1 21.6 10.4 18.5 10.2Z" fill="#1a73e8" fill-opacity="0.2"/>
-                    <path d="M18 19H6C3.8 19 2 17.2 2 15C2 13 3.5 11.3 5.4 11.1C6 7.6 9 5 12.5 5C16.3 5 19.4 7.9 19.9 11.6C21.7 12.1 23 13.7 23 15.6C23 17.6 21.1 19 18 19Z" stroke="#1a73e8" stroke-width="1.8"/>
+                <span class="mode-icon-svg" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                    <path d="M18 19H6C3.8 19 2 17.2 2 15C2 13 3.5 11.3 5.4 11.1C6 7.6 9 5 12.5 5C16.3 5 19.4 7.9 19.9 11.6C21.7 12.1 23 13.7 23 15.6C23 17.6 21.1 19 18 19Z" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.8"/>
                   </svg>
                 </span>
-                <strong class="mode-name">GCP Agent Platform</strong>
+                <strong class="mode-name">GCP Vertex AI (ADC)</strong>
               </div>
-              <span class="mode-radio-check">✓</span>
+              <span class="mode-radio-check" aria-hidden="true">✓</span>
             </div>
-            <p class="mode-desc">Live inference on Google Cloud Agent Platform via local Application Default Credentials (ADC).</p>
+            <p class="mode-desc">Live inference via local Application Default Credentials (ADC).</p>
           </div>
 
-          <!-- Mode 2: curl only -->
           <div class="mode-select-card" id="mode-card-curl" data-mode="curl" onclick="selectAssessmentMode('curl')" role="radio" aria-checked="false" tabindex="0">
             <div class="mode-card-top">
               <div class="mode-title-wrap">
-                <span class="mode-icon-svg">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                    <rect x="2" y="4" width="20" height="16" rx="4" fill="#fef7e0" stroke="#f9ab00" stroke-width="1.8"/>
+                <span class="mode-icon-svg" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                    <rect x="2" y="4" width="20" height="16" rx="3.5" fill="#fef7e0" stroke="#f9ab00" stroke-width="1.8"/>
                     <path d="M7 10L10 12L7 14M12 14H16" stroke="#b06000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                   </svg>
                 </span>
-                <strong class="mode-name">curl only</strong>
+                <strong class="mode-name">curl / Vertex REST</strong>
               </div>
-              <span class="mode-radio-check">✓</span>
+              <span class="mode-radio-check" aria-hidden="true">✓</span>
             </div>
-            <p class="mode-desc">Direct CLI cURL payload inspection with OAuth access tokens and zero quota spend.</p>
+            <p class="mode-desc">Direct REST / CLI cURL payload preview with OAuth tokens.</p>
           </div>
 
-          <!-- Mode 3: API (Direct Keys) -->
           <div class="mode-select-card" id="mode-card-api" data-mode="api" onclick="selectAssessmentMode('api')" role="radio" aria-checked="false" tabindex="0">
             <div class="mode-card-top">
               <div class="mode-title-wrap">
-                <span class="mode-icon-svg">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <span class="mode-icon-svg" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                     <circle cx="8" cy="12" r="5" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.8"/>
                     <path d="M13 12H21M17 12V16M20 12V15" stroke="#1e8e3e" stroke-width="2" stroke-linecap="round"/>
                   </svg>
                 </span>
                 <strong class="mode-name">Direct API Keys</strong>
               </div>
-              <span class="mode-radio-check">✓</span>
+              <span class="mode-radio-check" aria-hidden="true">✓</span>
             </div>
-            <p class="mode-desc">Bypass GCP project IAM using provider API keys (Google AI Studio, Anthropic, OpenAI).</p>
+            <p class="mode-desc">Use provider API keys (AI Studio, Anthropic, OpenAI).</p>
           </div>
         </div>
 
@@ -166,26 +210,26 @@
           <div class="auth-panel" id="auth-panel-gcp">
             <div class="auth-panel-header">
               <span class="auth-panel-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                   <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4C9.11 4 6.6 5.64 5.35 8.04C2.34 8.36 0 10.91 0 14C0 17.31 2.69 20 6 20H19C21.76 20 24 17.76 24 15C24 12.36 21.95 10.22 19.35 10.04Z" fill="#1a73e8"/>
                 </svg>
               </span>
-              <h4>GCP Agent Platform Authorization</h4>
+              <h3>GCP ADC Credentials</h3>
             </div>
             <div class="auth-field-group">
               <label for="sidebar-gcp-project">GCP Project</label>
               <input type="text" id="sidebar-gcp-project" readonly value="" placeholder="Linked project ID">
             </div>
             <div class="auth-field-group">
-              <label for="sidebar-gcp-location">Agent Platform Location</label>
+              <label for="sidebar-gcp-location">Vertex AI Region</label>
               <input type="text" id="sidebar-gcp-location" readonly value="" placeholder="Region">
             </div>
             <div class="auth-status-box">
               <div class="status-indicator-line">
-                <span class="status-dot online"></span>
-                <strong>ADC Authenticated</strong>
+                <span class="status-dot online" aria-hidden="true"></span>
+                <strong>ADC Ready</strong>
               </div>
-              <p class="auth-hint">Generated automatically via Application Default Credentials (ADC):</p>
+              <p class="auth-hint">Authenticate local ADC credentials:</p>
               <div class="auth-cmd-box">
                 <code>gcloud auth application-default login</code>
                 <button type="button" class="btn-copy-tiny" onclick="copyAdcLoginCommand(this)" title="Copy Command">Copy</button>
@@ -204,38 +248,35 @@
           <div class="auth-panel" id="auth-panel-curl" style="display: none;">
             <div class="auth-panel-header">
               <span class="auth-panel-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                   <rect x="2" y="4" width="20" height="16" rx="3.5" fill="#fef7e0" stroke="#f9ab00" stroke-width="1.8"/>
                   <path d="M7 10L10 12L7 14M12 14H16" stroke="#b06000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
               </span>
-              <h4>curl CLI Authorization &amp; Preview</h4>
+              <h3>curl CLI Preview</h3>
             </div>
             <div class="auth-badge-banner banner-warning">
-              <span>Zero Quota Spend</span> • Generates CLI payload preview with exact cURL calls.
+              <span>Zero Quota Spend</span> • Generates exact REST cURL payload preview.
             </div>
             <div class="auth-field-group">
-              <label>Authorization Header Format</label>
+              <label>Authorization Header</label>
               <div class="auth-cmd-box">
                 <code>-H "Authorization: Bearer $(gcloud auth print-access-token)"</code>
               </div>
             </div>
             <div class="auth-field-group">
-              <label>Project Header Format</label>
+              <label>Project Header</label>
               <div class="auth-cmd-box">
                 <code id="curl-quota-project-header">-H "x-goog-user-project: gemini-api-505408"</code>
               </div>
             </div>
             <div class="auth-field-group">
-              <label>Sample Model Endpoint Preview</label>
+              <label>Model Endpoint Preview</label>
               <div class="auth-cmd-box code-scroll">
                 <code id="curl-endpoint-preview">https://aiplatform.googleapis.com/v1/projects/.../models/...:generateContent</code>
               </div>
             </div>
-            <button type="button" class="secondary-btn w-100" onclick="copySampleCurlCommand(this)" style="margin-top: 0.5rem; justify-content: center; gap: 0.4rem;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style="vertical-align: middle;">
-                <path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z" fill="currentColor"/>
-              </svg>
+            <button type="button" class="secondary-btn w-100" onclick="copySampleCurlCommand(this)">
               <span>Copy Active Model cURL</span>
             </button>
           </div>
@@ -244,17 +285,17 @@
           <div class="auth-panel" id="auth-panel-api" style="display: none;">
             <div class="auth-panel-header">
               <span class="auth-panel-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                   <path d="M12.65 10C11.83 7.67 9.61 6 7 6C3.69 6 1 8.69 1 12C1 15.31 3.69 18 7 18C9.61 18 11.83 16.33 12.65 14H17V18H21V14H23V10H12.65ZM7 14C5.9 14 5 13.1 5 12C5 10.9 5.9 10 7 10C8.1 10 9 10.9 9 12C9 13.1 8.1 14 7 14Z" fill="#1e8e3e"/>
                 </svg>
               </span>
-              <h4>Direct Provider API Keys</h4>
+              <h3>Direct Provider API Keys</h3>
             </div>
-            <p class="auth-hint">Enter your direct provider keys to evaluate candidate &amp; critic models without GCP Agent Platform quota:</p>
+            <p class="auth-hint">Use provider API keys directly in this session:</p>
 
             <div class="auth-field-group">
               <div class="auth-label-row">
-                <label for="key-input-gemini">Gemini / Google AI Studio Key</label>
+                <label for="key-input-gemini">Gemini / AI Studio Key</label>
                 <span class="key-status-tag" id="tag-key-gemini">Not set</span>
               </div>
               <div class="key-input-wrapper">
@@ -291,10 +332,7 @@
               </div>
             </div>
 
-            <button type="button" class="primary-btn w-100" id="save-api-keys-btn" onclick="saveDirectApiKeys()" style="margin-top: 0.6rem; justify-content: center; gap: 0.4rem;">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="vertical-align: middle;">
-                <path d="M17 3H5C3.89 3 3 3.9 3 5V19C3 20.1 3.89 21 5 21H19C20.1 21 21 20.1 21 19V7L17 3ZM12 19C10.34 19 9 17.66 9 16C9 14.34 10.34 13 12 13C13.66 13 15 14.34 15 16C15 17.66 13.66 19 12 19ZM15 9H5V5H15V9Z" fill="currentColor"/>
-              </svg>
+            <button type="button" class="primary-btn w-100" id="save-api-keys-btn" onclick="saveDirectApiKeys()">
               <span>Save API Keys to Session</span>
             </button>
             <div id="api-keys-feedback" style="display: none; font-size: 0.75rem; margin-top: 0.4rem;"></div>
@@ -302,1091 +340,1269 @@
         </div>
       </aside>
 
-      <main class="main-content">
-      <!-- GCP Project, Location & MIQ Model Enablement Configuration Panel -->
-      <section class="gcp-config-card" id="gcp-config-panel">
-        <div class="gcp-config-header">
-          <div class="gcp-config-title-group">
-            <div class="gcp-cloud-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                <path d="M18.5 10.2C17.8 6.7 14.7 4 11 4C7.2 4 4 6.8 3.5 10.5C1.5 11.2 0 13.1 0 15.5C0 18.5 2.5 21 5.5 21H18C21.3 21 24 18.3 24 15C24 12.1 21.6 10.4 18.5 10.2Z" fill="#1a73e8" fill-opacity="0.15"/>
-                <path d="M18 19H6C3.8 19 2 17.2 2 15C2 13 3.5 11.3 5.4 11.1C6 7.6 9 5 12.5 5C16.3 5 19.4 7.9 19.9 11.6C21.7 12.1 23 13.7 23 15.6C23 17.6 21.1 19 18 19Z" stroke="#1a73e8" stroke-width="1.8" stroke-linecap="round"/>
-              </svg>
+      <!-- Main GCP Console Workspace Pane -->
+      <main class="main-content gcp-main-pane" id="main-workspace">
+        <!-- GCP Page Subheader & Horizontal Underline Tab Bar -->
+        <div class="gcp-workspace-header">
+          <div class="gcp-breadcrumb-row">
+            <div class="gcp-breadcrumb">
+              <span>Vertex AI</span>
+              <span class="breadcrumb-sep" aria-hidden="true">›</span>
+              <span>Model Evaluation</span>
+              <span class="breadcrumb-sep" aria-hidden="true">›</span>
+              <strong id="active-tab-breadcrumb">Initial Setup</strong>
             </div>
-            <div>
-              <h3 style="font-size: 1rem; font-weight: 600;">Google Cloud Project &amp; Agent Platform Model Garden (MIQ) Configuration</h3>
-              <p class="section-desc">Link any GCP project you have access to. devbench verifies the project with your local Google Cloud credentials (<code>gcloud auth application-default login</code>), checks that the Agent Platform API is enabled, and discovers the Model Garden models usable in that project and region. Only those models can be selected as the Model in Question (MIQ).</p>
+            <div class="gcp-header-meta-chips">
+              <span class="gcp-inline-chip" id="header-miq-chip">MIQ: Gemini 3.5 Flash</span>
+              <span class="gcp-inline-chip chip-blue" id="header-s1-chip">System 1: Gemini Decision 1</span>
             </div>
           </div>
-          <span class="badge" id="gcp-config-saved-badge">Not linked</span>
-        </div>
 
-        <div class="gcp-config-grid">
-          <div class="input-group" style="margin-bottom: 0;">
-            <label for="gcp-project-input">GCP Project ID</label>
-            <input type="text" id="gcp-project-input" value="" placeholder="e.g. my-gcp-eval-project">
-          </div>
-          <div class="input-group" style="margin-bottom: 0;">
-            <label for="gcp-location-select">Agent Platform Region / Location</label>
-            <select id="gcp-location-select">
-              <option value="us-central1">us-central1 (Iowa)</option>
-              <option value="us-east5">us-east5 (Columbus)</option>
-              <option value="us-east4">us-east4 (N. Virginia)</option>
-              <option value="us-west1">us-west1 (Oregon)</option>
-              <option value="europe-west1">europe-west1 (Belgium)</option>
-              <option value="europe-west4">europe-west4 (Netherlands)</option>
-              <option value="asia-northeast1">asia-northeast1 (Tokyo)</option>
-              <option value="asia-southeast1">asia-southeast1 (Singapore)</option>
-              <option value="global">global (Multi-Region Endpoint)</option>
-            </select>
-          </div>
-          <div>
-            <button type="button" class="primary-btn" id="save-gcp-config-btn" onclick="saveGcpConfiguration()" style="display: inline-flex; align-items: center; gap: 0.45rem;">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align: middle;">
-                <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4C9.11 4 6.6 5.64 5.35 8.04C2.34 8.36 0 10.91 0 14C0 17.31 2.69 20 6 20H19C21.76 20 24 17.76 24 15C24 12.36 21.95 10.22 19.35 10.04ZM15.5 13H13V16C13 16.55 12.55 17 12 17C11.45 17 11 16.55 11 16V13H8.5C8.05 13 7.83 12.46 8.15 12.15L11.65 8.65C11.85 8.45 12.16 8.45 12.36 8.65L15.86 12.15C16.17 12.46 15.95 13 15.5 13Z" fill="currentColor"/>
-              </svg>
-              <span>Link &amp; Discover Models</span>
+          <!-- WAI-ARIA Horizontal Underline Tab Bar -->
+          <div class="gcp-tab-bar" id="studio-tablist" role="tablist" aria-label="Evaluation Studio Workflow">
+            <button
+              type="button"
+              class="gcp-tab is-active"
+              role="tab"
+              id="tab-setup"
+              aria-selected="true"
+              aria-controls="panel-setup"
+              data-tab="setup"
+              tabindex="0"
+            >
+              <span class="tab-step-num" aria-hidden="true">1</span>
+              <span class="tab-label">Initial Setup</span>
+              <span class="tab-status-indicator" id="tab-status-setup" aria-hidden="true"></span>
+            </button>
+
+            <button
+              type="button"
+              class="gcp-tab"
+              role="tab"
+              id="tab-models"
+              aria-selected="false"
+              aria-controls="panel-models"
+              data-tab="models"
+              tabindex="-1"
+            >
+              <span class="tab-step-num" aria-hidden="true">2</span>
+              <span class="tab-label">Model Selection</span>
+              <span class="tab-status-indicator" id="tab-status-models" aria-hidden="true"></span>
+            </button>
+
+            <button
+              type="button"
+              class="gcp-tab"
+              role="tab"
+              id="tab-harness"
+              aria-selected="false"
+              aria-controls="panel-harness"
+              data-tab="harness"
+              tabindex="-1"
+            >
+              <span class="tab-step-num" aria-hidden="true">3</span>
+              <span class="tab-label">Harness &amp; Skills</span>
+              <span class="tab-status-indicator" id="tab-status-harness" aria-hidden="true"></span>
+            </button>
+
+            <button
+              type="button"
+              class="gcp-tab"
+              role="tab"
+              id="tab-critic"
+              aria-selected="false"
+              aria-controls="panel-critic"
+              data-tab="critic"
+              tabindex="-1"
+            >
+              <span class="tab-step-num" aria-hidden="true">4</span>
+              <span class="tab-label">Critic Selection</span>
+              <span class="tab-status-indicator" id="tab-status-critic" aria-hidden="true"></span>
+            </button>
+
+            <button
+              type="button"
+              class="gcp-tab"
+              role="tab"
+              id="tab-scenarios"
+              aria-selected="false"
+              aria-controls="panel-scenarios"
+              data-tab="scenarios"
+              tabindex="-1"
+            >
+              <span class="tab-step-num" aria-hidden="true">5</span>
+              <span class="tab-label">Scenario Suite</span>
+              <span class="tab-status-indicator" id="tab-status-scenarios" aria-hidden="true"></span>
+            </button>
+
+            <button
+              type="button"
+              class="gcp-tab"
+              role="tab"
+              id="tab-run"
+              aria-selected="false"
+              aria-controls="panel-run"
+              data-tab="run"
+              tabindex="-1"
+            >
+              <span class="tab-step-num" aria-hidden="true">6</span>
+              <span class="tab-label">Run &amp; Telemetry</span>
+              <span class="tab-status-indicator" id="tab-status-run" aria-hidden="true"></span>
+            </button>
+
+            <button
+              type="button"
+              class="gcp-tab"
+              role="tab"
+              id="tab-results"
+              aria-selected="false"
+              aria-controls="panel-results"
+              data-tab="results"
+              tabindex="-1"
+            >
+              <span class="tab-step-num" aria-hidden="true">7</span>
+              <span class="tab-label">Results &amp; Export</span>
+              <span class="tab-status-indicator" id="tab-status-results" aria-hidden="true"></span>
             </button>
           </div>
         </div>
 
-        <label class="radio-label gcp-verify-partner-label" title="Partner models (Anthropic, Mistral, Meta, ...) must be enabled per project in Model Garden. Gemini is verified with the free countTokens API; Anthropic with the free count-tokens API; other partners need a 1-token request.">
-          <input type="checkbox" id="gcp-verify-partner-toggle">
-          <span>Also verify partner-model access while linking (Anthropic/Gemini checks are free; other partners send a 1-token request)</span>
-        </label>
+        <!-- Tab Panels Container (Only the active panel is visible) -->
+        <div class="gcp-tab-panels-stage">
 
-        <!-- ADC & Agent Platform Curl Authentication Instructions -->
-        <div class="gcp-adc-instructions-card">
-          <div class="gcp-adc-header-line">
-            <span class="gcp-adc-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <path d="M7 2V13H10V22L17 10H13L16 2H7Z" fill="#f9ab00"/>
-              </svg>
-            </span>
-            <strong>Agent Platform CLI &amp; Curl Authorization (Application Default Credentials):</strong>
-          </div>
-          <p class="gcp-adc-text">
-            devbench prompts Agent Platform models via direct REST and CLI curl requests using local OAuth access tokens without requiring third-party API keys.
-            Run the following command in your terminal so Agent Platform requests can generate access tokens via <code>gcloud auth application-default print-access-token</code>:
-          </p>
-          <div class="gcp-adc-command-bar">
-            <code id="adc-cmd-text">gcloud auth application-default login</code>
-            <button type="button" class="btn-copy-small" onclick="copyAdcLoginCommand(this)" title="Copy CLI Command">Copy Command</button>
-          </div>
-        </div>
-
-        <div class="gcp-link-status" id="gcp-link-status" data-state="offline">
-          Offline demo catalog — link a GCP project to discover the models enabled in it.
-        </div>
-
-        <div class="miq-enablement-section" id="miq-enablement-section">
-          <div class="miq-enablement-header">
-            <div>
-              <h4>Models Available in the Linked GCP Project</h4>
-              <p class="miq-enablement-sub" id="miq-enablement-sub">Enabled models populate the Model-in-Question selector in Section 1. Partner models marked "unverified" must be enabled in Agent Platform Model Garden — click <strong>Verify</strong> to check.</p>
-            </div>
-            <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
-              <span class="badge badge-recommended" id="enabled-miq-count-badge">0 Models Enabled</span>
-              <button type="button" class="chip-btn miq-collapse-btn" id="toggle-miq-collapse-btn" onclick="toggleMiqSectionCollapse()" title="Collapse or Expand Models Available section">
-                <span id="miq-collapse-icon" style="display: inline-flex; align-items: center;">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M7.41 8.59L12 13.17L16.59 8.59L18 10L12 16L6 10L7.41 8.59Z"/>
-                  </svg>
-                </span>
-                <span id="miq-collapse-text">Collapse Models</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Collapsible Body containing pagination controls and the +80% larger model boxes -->
-          <div class="miq-collapsible-body" id="miq-collapsible-body">
-            <!-- Top Pagination & Page-Size Bar -->
-            <div class="miq-pagination-bar" id="miq-pagination-bar-top">
-              <div class="miq-page-size-picker">
-                <label for="miq-page-size-select">Show:</label>
-                <select id="miq-page-size-select" onchange="changeMiqPageSize(this.value)">
-                  <option value="12" selected>12 models / page</option>
-                  <option value="9">9 models / page</option>
-                </select>
-              </div>
-              <div class="miq-page-info" id="miq-page-info">Showing models...</div>
-              <div class="miq-page-nav" id="miq-page-nav-top">
-                <!-- Page buttons populated dynamically in app.js -->
-              </div>
-            </div>
-
-            <!-- Populated dynamically with all MIQ models in +80% larger boxes -->
-            <div class="miq-toggles-grid" id="gcp-miq-toggles-container">
-              <!-- Populated dynamically with all MIQ models -->
-            </div>
-
-            <!-- Bottom Pagination Bar -->
-            <div class="miq-pagination-bar miq-pagination-bottom" id="miq-pagination-bar-bottom">
-              <div class="miq-page-info-bottom" id="miq-page-info-bottom">Page 1</div>
-              <div class="miq-page-nav" id="miq-page-nav-bottom">
-                <!-- Page buttons populated dynamically in app.js -->
-              </div>
-            </div>
-          </div>
-
-          <!-- Collapsed Summary Row shown when section is collapsed -->
-          <div class="miq-collapsed-summary" id="miq-collapsed-summary" style="display: none;" onclick="toggleMiqSectionCollapse()">
-            <span class="collapsed-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <path d="M12 2C12 7.5 7.5 12 2 12C7.5 12 12 16.5 12 22C12 16.5 16.5 12 22 12C16.5 12 12 7.5 12 2Z" fill="#1a73e8"/>
-              </svg>
-            </span>
-            <span id="miq-collapsed-text">Models Available section is collapsed. Click to expand.</span>
-            <span class="badge badge-speed" style="margin-left: auto; display: inline-flex; align-items: center; gap: 4px;">
-              <span>Expand Models</span>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 10l5 5 5-5z" fill="currentColor"/></svg>
-            </span>
-          </div>
-        </div>
-
-        <!-- GCP Model Garden Custom Model / Dedicated Endpoint Setup Form (GCP.md Step 3) -->
-        <div class="custom-endpoint-setup-card" id="custom-gcp-model-card" style="margin-top: 1.25rem; padding: 1.2rem; background: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; box-shadow: var(--shadow-sm);">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-            <div>
-              <h5 style="margin: 0; font-size: 0.95rem; display: flex; align-items: center; gap: 0.5rem;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM17 13H13V17H11V13H7V11H11V7H13V11H17V13Z" fill="#1a73e8"/>
-                </svg>
-                <span>Connect Custom Model / Dedicated Endpoint (GCP Setup)</span>
-              </h5>
-              <p style="margin: 0.25rem 0 0 0; font-size: 0.8rem; color: var(--text-secondary);">
-                Directly configure an Agent Platform Managed Model (Gemini) or Self-Deployed Dedicated Endpoint (e.g. Llama 3, Gemma, Mistral) per Step 3 of the GCP setup specification.
-              </p>
-            </div>
-          </div>
-          <div class="gcp-config-grid" style="grid-template-columns: 180px 1.4fr 1.2fr auto; gap: 0.75rem; align-items: flex-end;">
-            <div class="input-group" style="margin-bottom: 0;">
-              <label for="custom-model-type-select">Model Category</label>
-              <select id="custom-model-type-select" onchange="onCustomModelTypeChange(this.value)">
-                <option value="managed">managed</option>
-                <option value="dedicated_endpoint">dedicated_endpoint</option>
-              </select>
-            </div>
-            <div class="input-group" style="margin-bottom: 0;">
-              <label for="custom-endpoint-id-input" id="custom-endpoint-id-label">Publisher Name or Model ID</label>
-              <input type="text" id="custom-endpoint-id-input" placeholder="e.g. publishers/google/models/gemini-3.1-pro or 728193049102">
-            </div>
-            <div class="input-group" style="margin-bottom: 0;">
-              <label for="custom-model-name-input">Display Name / Alias (Optional)</label>
-              <input type="text" id="custom-model-name-input" placeholder="e.g. Llama 3.1 70B Prod or Gemini Custom">
-            </div>
-            <div>
-              <button type="button" class="secondary-btn" id="add-custom-model-btn" onclick="submitCustomGcpModel()" style="white-space: nowrap;">
-                <span>+</span> Add Model
-              </button>
-            </div>
-          </div>
-          <div id="custom-model-feedback" style="display: none; margin-top: 0.5rem; font-size: 0.8rem;"></div>
-        </div>
-      </section>
-
-      <!-- Step 1: Select Frontier Models -->
-      <section class="studio-section" id="section-select-models">
-        <div class="section-header">
-          <div class="section-header-left">
-            <div class="step-badge">1</div>
-            <div>
-              <h2>Select Frontier Models — Model in Question (MIQ)</h2>
-              <p class="section-desc">Pick the model to assess. Only models enabled in your linked Google Cloud project's Agent Platform Model Garden are selectable: featured models appear as cards, every other enabled model is in the dropdown.</p>
-            </div>
-          </div>
-          <div class="badge badge-recommended" id="active-model-indicator">Active: Gemini 4 Argon</div>
-        </div>
-
-        <!-- 5 Default Frontier Models Select Squares -->
-        <div class="model-cards-grid" id="model-cards-container">
-          <div class="loading-placeholder">Loading Frontier Models...</div>
-        </div>
-
-        <!-- Dropdown Selector for Other Models Enabled on the Linked GCP Project -->
-        <div class="gcp-dropdown-selector-bar">
-          <div class="gcp-dropdown-left">
-            <div>
-              <div class="gcp-dropdown-label">Other Models Enabled in Linked GCP Project (<code id="dropdown-project-label">devbench-eval-sandbox</code>)</div>
-              <div class="gcp-dropdown-sub">Select from additional Agent Platform Model Garden MIQs enabled in your project configuration above.</div>
-            </div>
-          </div>
-          <div class="gcp-dropdown-controls">
-            <select id="enabled-models-dropdown" onchange="onSelectDropdownModel(this.value)" aria-label="Select additional enabled model from linked GCP project">
-              <option value="">-- Select other enabled model from GCP project --</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Active Banner when a model from the GCP Project Dropdown is selected -->
-        <div class="selected-dropdown-model-banner" id="selected-dropdown-model-banner" style="display: none;">
-          <div style="display: flex; align-items: center; gap: 0.85rem;">
-            <div class="model-brand-logo" id="dropdown-selected-logo"></div>
-            <div>
-              <div style="display: flex; align-items: center; gap: 0.5rem;">
-                <strong id="dropdown-selected-name" style="font-size: 0.95rem;">Model Name</strong>
-                <span class="badge badge-recommended">Selected via GCP Project Dropdown</span>
-              </div>
-              <div id="dropdown-selected-desc" style="font-size: 0.8rem; color: var(--text-secondary);"></div>
-            </div>
-          </div>
-          <div id="dropdown-selected-pricing" style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--google-green); font-weight: 600;"></div>
-        </div>
-      </section>
-
-      <!-- Step 2: Agent Harness & Harbor Sandbox Configuration -->
-      <section class="studio-section" id="section-select-harness">
-        <div class="section-header">
-          <div class="section-header-left">
-            <div class="step-badge" aria-label="Step 2">2</div>
-            <div>
-              <h2>Configure Agent Harness &amp; Harbor Sandbox Permissions</h2>
-              <p class="section-desc">Choose the coding agent that hosts the MIQ during the evaluation. <strong>Antigravity (AGY)</strong> is the default; <strong>Jetski</strong>, <strong>Claude Code</strong>, <strong>OpenCode</strong>, <strong>Codex</strong>, <strong>Gemini CLI</strong> or any CLI you register below can be used as long as it is already installed on this machine. Harnesses are auto-detected. In live mode the harness runs headless against Agent Platform in your linked project and Harbor sandboxes verify its output.</p>
-            </div>
-          </div>
-          <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-            <button type="button" class="secondary-btn" id="refresh-harnesses-btn" onclick="fetchHarnesses()" title="Re-scan this machine for installed agent CLIs" style="display: inline-flex; align-items: center; gap: 0.35rem;">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor"/></svg>
-              <span>Re-detect</span>
-            </button>
-            <div class="badge badge-speed" id="internal-google-perms-badge" title="Application Default Credentials (ADC) &amp; least-privilege Agent Platform IAM provisioned in Harbor sandbox" style="display: inline-flex; align-items: center; gap: 0.35rem;">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align: middle;">
-                <path d="M18 8H17V6C17 3.24 14.76 1 12 1C9.24 1 7 3.24 7 6V8H6C4.9 8 4 8.9 4 10V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V10C20 8.9 19.1 8 18 8ZM12 17C10.9 17 10 16.1 10 15C10 13.9 10.9 13 12 13C13.1 13 14 13.9 14 15C14 16.1 13.1 17 12 17ZM9 8V6C9 4.34 10.34 3 12 3C13.66 3 15 4.34 15 6V8H9Z" fill="#1e8e3e"/>
-              </svg>
-              <span>Internal Google Default Permissions: Active</span>
-            </div>
-            <div class="badge badge-recommended" id="active-harness-indicator">Active Harness: AGY</div>
-          </div>
-        </div>
-
-        <!-- Primary Agent Harness Select Squares (agy, jetski, claude-code, opencode, codex) -->
-        <div class="harness-cards-grid" id="harness-cards-container">
-          <div class="loading-placeholder">Loading Agent Harnesses...</div>
-        </div>
-
-        <div class="harness-warning" id="harness-warning" style="display: none;"></div>
-
-        <!-- Layered Harbor Sandbox Configuration & Dropdown Selection Bar -->
-        <div class="harness-sandbox-config-bar" id="internal-google-permissions-bar">
-          <!-- Layer 1: Harbor Sandbox Status & Internal Google Permissions Policy -->
-          <div class="sandbox-layer-header">
-            <div class="sandbox-layer-header-left">
-              <div class="sandbox-layer-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                  <path d="M12 2L4 5V11.09C4 16.14 7.41 20.85 12 22C16.59 20.85 20 16.14 20 11.09V5L12 2ZM10 15.5L6.5 12L7.91 10.59L10 12.67L16.09 6.59L17.5 8L10 15.5Z" fill="#1a73e8"/>
-                </svg>
-              </div>
-              <div class="sandbox-layer-titles">
-                <div class="sandbox-layer-title">
-                  <span>Harbor Sandbox Execution &amp; Internal Google Default Permissions</span>
-                  <code id="sandbox-sa-label" class="sandbox-sa-chip">devbench-sa@devbench-eval-sandbox.iam.gserviceaccount.com</code>
+          <!-- ============================================================
+               TAB PANEL 1: Initial Setup (GCP Project, ADC, Model Garden)
+               ============================================================ -->
+          <div
+            class="studio-tabpanel is-active"
+            role="tabpanel"
+            id="panel-setup"
+            aria-labelledby="tab-setup"
+            data-panel="setup"
+          >
+            <section class="gcp-config-card studio-section" id="gcp-config-panel">
+              <div class="gcp-config-header">
+                <div class="gcp-config-title-group">
+                  <div class="gcp-cloud-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                      <path d="M18 19H6C3.8 19 2 17.2 2 15C2 13 3.5 11.3 5.4 11.1C6 7.6 9 5 12.5 5C16.3 5 19.4 7.9 19.9 11.6C21.7 12.1 23 13.7 23 15.6C23 17.6 21.1 19 18 19Z" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <h2>Google Cloud Project &amp; Vertex AI Model Garden Discovery</h2>
+                    <p class="section-desc">Link any GCP project accessible via your local Google Cloud credentials (<code>gcloud auth application-default login</code>). DevBench verifies Vertex AI API enablement and discovers usable Model Garden models for both the Model in Question (MIQ) and the System 1 <strong>Gemini Decision 1</strong> critic.</p>
+                  </div>
                 </div>
-                <div class="sandbox-layer-sub" id="sandbox-permissions-sub">
-                  ADC mounted at <code>/var/run/secrets/google/adc.json</code> • Roles: <code>roles/aiplatform.user</code>, <code>roles/serviceusage.serviceUsageConsumer</code>, <code>roles/logging.logWriter</code>
+                <span class="badge" id="gcp-config-saved-badge">Not linked</span>
+              </div>
+
+              <div class="gcp-config-grid">
+                <div class="input-group" style="margin-bottom: 0;">
+                  <label for="gcp-project-input">GCP Project ID</label>
+                  <input type="text" id="gcp-project-input" value="" placeholder="e.g. my-gcp-eval-project">
                 </div>
-              </div>
-            </div>
-            <div class="sandbox-layer-toggle-wrap">
-              <label class="radio-label sandbox-toggle-label" style="font-size: 0.82rem;" title="Execute selected agent harness inside a Harbor sandbox trial package">
-                <input type="checkbox" id="harbor-sandbox-toggle" checked>
-                <span style="font-weight: 500;">Run in Harbor Sandbox</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Layer 2: Dedicated Dropdown Selection Menus Grid (Zero Overlap) -->
-          <div class="sandbox-dropdown-grid">
-            <!-- Sandbox Dropdown Card: Container Runtime Environment -->
-            <div class="sandbox-dropdown-card">
-              <div class="sandbox-dropdown-card-header">
-                <label for="harbor-env-select" class="sandbox-dropdown-label">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M19 4H5C3.89 4 3 4.9 3 6V20C3 21.1 3.89 22 5 22H19C20.1 22 21 21.1 21 20V6C21 4.9 20.1 4 19 4ZM19 20H5V8H19V20ZM7 10H9V12H7V10ZM7 14H9V16H7V14ZM11 10H17V12H11V10ZM11 14H17V16H11V14Z" fill="#1a73e8"/>
-                  </svg>
-                  <span>Sandbox Container Runtime</span>
-                </label>
-                <span class="sandbox-dropdown-badge">Harbor Env</span>
-              </div>
-              <div class="sandbox-dropdown-select-wrap">
-                <select id="harbor-env-select" aria-label="Select Harbor container runtime environment">
-                  <option value="podman" selected>Podman (Rootless Isolation - Recommended)</option>
-                  <option value="docker">Docker (Host Container Daemon)</option>
-                  <option value="modal">Modal Cloud (Serverless Remote Sandbox)</option>
-                  <option value="daytona">Daytona (Secure Dev Environment)</option>
-                </select>
-                <div class="sandbox-select-arrow" aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                    <path d="M7 10L12 15L17 10H7Z" fill="currentColor"/>
-                  </svg>
-                </div>
-              </div>
-              <span class="sandbox-dropdown-hint">Rootless container isolation with Application Default Credentials (ADC) mounted read-only.</span>
-            </div>
-
-            <!-- Additional Harnesses Dropdown Card -->
-            <div class="sandbox-dropdown-card">
-              <div class="sandbox-dropdown-card-header">
-                <label for="additional-harnesses-dropdown" class="sandbox-dropdown-label">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M20 18C20 19.1 19.1 20 18 20H6C4.9 20 4 19.1 4 18V6C4 4.9 4.9 4 6 4H18C19.1 4 20 4.9 20 6V18ZM6 7H8V11H6V7ZM9 7H11V11H9V7ZM12 7H14V11H12V7ZM15 7H17V11H15V7Z" fill="#1e8e3e"/>
-                  </svg>
-                  <span>Additional Coding Agent Harness</span>
-                </label>
-                <span class="sandbox-dropdown-badge">Detected CLIs</span>
-              </div>
-              <div class="sandbox-dropdown-select-wrap">
-                <select id="additional-harnesses-dropdown" onchange="onSelectDropdownHarness(this.value)" aria-label="Select additional or custom agent harness">
-                  <option value="">-- Additional Installed Harnesses --</option>
-                </select>
-                <div class="sandbox-select-arrow" aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                    <path d="M7 10L12 15L17 10H7Z" fill="currentColor"/>
-                  </svg>
-                </div>
-              </div>
-              <span class="sandbox-dropdown-hint">Select secondary detected agent CLIs or register another custom harness below.</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Register any other locally installed coding-agent CLI as a harness -->
-        <details class="custom-harness-panel" id="custom-harness-panel">
-          <summary>+ Register another coding agent installed on this machine</summary>
-          <div class="form-row" style="margin-top: 0.75rem;">
-            <div class="input-group flex-1">
-              <label for="custom-harness-name">Harness Name</label>
-              <input type="text" id="custom-harness-name" placeholder="e.g. Aider">
-            </div>
-            <div class="input-group flex-1">
-              <label for="custom-harness-binary">CLI Binary (name on PATH or absolute path)</label>
-              <input type="text" id="custom-harness-binary" placeholder="e.g. aider">
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="input-group flex-2">
-              <label for="custom-harness-command">Headless Command Template (optional; placeholders {binary} {prompt} {model})</label>
-              <input type="text" id="custom-harness-command" placeholder="{binary} --message {prompt} --model {model} --yes">
-            </div>
-            <div class="input-group flex-1 action-cell">
-              <button type="button" class="primary-btn" id="register-harness-btn" onclick="registerCustomHarness()">Register Harness</button>
-            </div>
-          </div>
-        </details>
-      </section>
-
-      <!-- Step 3 (Optional): Attach Custom Skills to Evaluated Model -->
-      <section class="studio-section" id="section-attach-skills">
-        <div class="section-header">
-          <div class="section-header-left">
-            <div class="step-badge" aria-label="Step 3">3</div>
-            <div>
-              <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
-                <h2>Attach Custom Agent Skills to Evaluated Model</h2>
-                <span class="badge badge-coding" style="font-size: 0.72rem;">Optional Step</span>
-              </div>
-              <p class="section-desc">Optionally mount one or more <strong>Agent Skills (<code>SKILL.md</code>)</strong> onto the Model in Question (MIQ) inside the selected harness and Harbor sandbox environment. Leave empty for a pure baseline run, or toggle <strong>A/B Skill Comparison</strong> to measure exact score, pass-rate, latency, and token differences.</p>
-            </div>
-          </div>
-          <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-            <button type="button" class="secondary-btn" id="refresh-skills-btn" onclick="fetchAvailableSkills()" title="Re-scan workspace and home skill directories" style="display: inline-flex; align-items: center; gap: 0.35rem;">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor"/></svg>
-              <span>Re-scan Skills</span>
-            </button>
-            <div class="badge badge-recommended" id="active-skills-indicator">0 Skills Attached (Baseline)</div>
-          </div>
-        </div>
-
-        <div class="skills-step-layout">
-          <!-- Left Column: Discovered & Registered Skills Checklist -->
-          <div class="skills-catalog-panel">
-            <div class="skills-panel-header">
-              <span class="manifest-title" style="display: inline-flex; align-items: center; gap: 0.45rem;">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M12 2L4 7L12 12L20 7L12 2ZM4 12L12 17L20 12M4 17L12 22L20 17" stroke="#1a73e8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span>Available Skills Catalog</span>
-              </span>
-              <div style="display: flex; gap: 0.4rem;">
-                <button type="button" class="chip-btn" id="select-all-skills-btn" onclick="selectAllAvailableSkills()">Select All</button>
-                <button type="button" class="chip-btn" id="clear-skills-btn" onclick="clearAttachedSkills()">Clear (Pure Baseline)</button>
-              </div>
-            </div>
-
-            <div class="input-group" style="margin-bottom: 0.65rem;">
-              <input type="text" id="skills-filter-input" oninput="renderAvailableSkillsList()" placeholder="Filter discovered, workspace, or custom skills...">
-            </div>
-
-            <div class="standard-scenarios-checklist skills-checklist" id="available-skills-checklist">
-              <div class="loading-placeholder">Scanning local Agent Skills...</div>
-            </div>
-          </div>
-
-          <!-- Right Column: Add Custom Skill (Local Path, File Upload, or Inline SKILL.md) -->
-          <div class="skills-author-panel">
-            <div class="skills-panel-header">
-              <span class="manifest-title" style="display: inline-flex; align-items: center; gap: 0.45rem;">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z" fill="#1e8e3e"/>
-                </svg>
-                <span>Add Your Own Custom Skill</span>
-              </span>
-              <span class="badge badge-speed">Mounts into Sandbox &amp; Harness</span>
-            </div>
-
-            <!-- Option A: Load from Local Skill Folder or SKILL.md Path -->
-            <div class="input-group" style="margin-bottom: 0.75rem;">
-              <label for="custom-skill-path-input">Load from Local Skill Directory or <code>SKILL.md</code> Path</label>
-              <div style="display: flex; gap: 0.5rem;">
-                <input type="text" id="custom-skill-path-input" placeholder="/path/to/my-skill or ~/.gemini/skills/my-skill/SKILL.md" style="flex: 1;">
-                <button type="button" class="secondary-btn" id="load-skill-path-btn" onclick="registerSkillFromPath()" style="white-space: nowrap;">
-                  Load Path
-                </button>
-              </div>
-            </div>
-
-            <!-- Option B: Upload SKILL.md or Author Inline -->
-            <div class="skill-inline-divider">
-              <span>or upload / paste inline <code>SKILL.md</code> instructions</span>
-            </div>
-
-            <div class="form-row" style="margin-bottom: 0.55rem;">
-              <div class="input-group flex-1" style="margin-bottom: 0;">
-                <label for="custom-skill-name-input">Skill Name</label>
-                <input type="text" id="custom-skill-name-input" placeholder="e.g. cloud-run-iap-guardrails">
-              </div>
-              <div class="input-group flex-1" style="margin-bottom: 0;">
-                <label for="custom-skill-file-input">Import <code>.md</code> File (Optional)</label>
-                <input type="file" id="custom-skill-file-input" accept=".md,.txt,.markdown" onchange="handleSkillFileUpload(this)">
-              </div>
-            </div>
-
-            <div class="input-group" style="margin-bottom: 0.55rem;">
-              <label for="custom-skill-desc-input">Trigger / Capability Description</label>
-              <input type="text" id="custom-skill-desc-input" placeholder="When and why the evaluated model should apply this skill...">
-            </div>
-
-            <div class="input-group" style="margin-bottom: 0.65rem;">
-              <label for="custom-skill-content-input">Skill Instructions (<code>SKILL.md</code> Markdown)</label>
-              <textarea id="custom-skill-content-input" rows="4" placeholder="# Skill Instructions&#10;1. Enforce least-privilege IAM roles...&#10;2. Verify idempotent resource teardown..."></textarea>
-            </div>
-
-            <div class="action-row" style="justify-content: space-between; align-items: center;">
-              <span id="custom-skill-feedback" style="font-size: 0.78rem; color: var(--text-secondary);"></span>
-              <button type="button" class="primary-btn" id="add-inline-skill-btn" onclick="registerInlineSkill()" style="display: inline-flex; align-items: center; gap: 0.4rem;">
-                <span>+ Register &amp; Attach Skill</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- A/B Skill Impact Comparison Toggle Bar -->
-        <div class="skill-ab-comparison-bar" id="skill-ab-comparison-bar">
-          <div class="skill-ab-left">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M9 3L5 6.99H8V14H10V6.99H13L9 3ZM16 17.01V10H14V17.01H11L15 21L19 17.01H16Z" fill="#1a73e8"/>
-            </svg>
-            <div>
-              <div class="skill-ab-title">Assess Skill Differences &amp; Environment Improvements (A/B Baseline Comparison)</div>
-              <div class="skill-ab-sub">When enabled with 1+ attached skills, devbench runs your test suite <strong>without skills (Baseline)</strong> and <strong>with your attached skills</strong> in the selected harness &amp; environment, reporting side-by-side score, pass-rate, latency, and token cost deltas.</div>
-            </div>
-          </div>
-          <label class="radio-label sandbox-toggle-label" style="font-size: 0.84rem; white-space: nowrap;">
-            <input type="checkbox" id="compare-skills-toggle" onchange="onToggleCompareSkills(this.checked)">
-            <span style="font-weight: 600;">Compare With vs. Without Skills</span>
-          </label>
-        </div>
-      </section>
-
-      <!-- Step 4: Select Frontier Critic Model (Actor-Critic Review Panel) -->
-      <section class="studio-section" id="section-select-critic">
-        <div class="section-header">
-          <div class="section-header-left">
-            <div class="step-badge" aria-label="Step 4">4</div>
-            <div>
-              <h2>Select Critic Model — Multi-Perspective Evaluator</h2>
-              <p class="section-desc">Pick the frontier model that reviews and scores the MIQ's generated solution. If a model exceeds project quota (e.g. Claude Sonnet), switch to <strong>Gemini 3.8 Flash</strong> for high throughput or choose <strong>No LLM Critic</strong> to evaluate strictly via deterministic Jev assertions.</p>
-            </div>
-          </div>
-          <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-            <div class="badge badge-speed" id="active-critic-location-indicator">Location: us-central1</div>
-            <div class="badge badge-recommended" id="active-critic-indicator">Active Critic: Gemini 3.8 Flash</div>
-          </div>
-        </div>
-
-        <!-- Critic GCP Location Selector Bar -->
-        <div class="critic-location-bar" style="margin-bottom: 1.25rem; padding: 0.85rem 1.15rem; background: #ffffff; border: 1px solid var(--border-color); border-radius: 8px; box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
-          <div style="display: flex; align-items: center; gap: 0.65rem;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align: middle;">
-              <path d="M12 2C8.13 2 5 5.13 5 9C5 14.25 12 22 12 22C12 22 19 14.25 19 9C19 5.13 15.87 2 12 2ZM12 11.5C10.62 11.5 9.5 10.38 9.5 9C9.5 7.62 10.62 6.5 12 6.5C13.38 6.5 14.5 7.62 14.5 9C14.5 10.38 13.38 11.5 12 11.5Z" fill="#1a73e8"/>
-            </svg>
-            <div>
-              <div style="font-weight: 600; font-size: 0.875rem; color: var(--text-primary);">Elected Critic GCP Serving Location / Region</div>
-              <div style="font-size: 0.775rem; color: var(--text-secondary);">Select the Google Cloud region where the elected critic model endpoint is served (avoids default regions like us-east5 when quota is absent).</div>
-            </div>
-          </div>
-          <div style="display: flex; align-items: center; gap: 0.5rem;">
-            <select id="critic-location-select" onchange="onCriticLocationChange(this.value)" style="padding: 0.45rem 0.85rem; font-size: 0.825rem; font-weight: 600; border-radius: 6px; border: 1px solid var(--border-color); background: #f8f9fa; color: var(--text-primary); cursor: pointer;" aria-label="Choose Critic GCP Location">
-              <option value="us-central1" selected>us-central1 (Iowa - Recommended)</option>
-              <option value="global">global (Multi-Region Endpoint)</option>
-              <option value="us-east5">us-east5 (Columbus)</option>
-              <option value="us-east4">us-east4 (N. Virginia)</option>
-              <option value="us-west1">us-west1 (Oregon)</option>
-              <option value="us-west4">us-west4 (Las Vegas)</option>
-              <option value="europe-west1">europe-west1 (Belgium)</option>
-              <option value="europe-west4">europe-west4 (Netherlands)</option>
-              <option value="asia-northeast1">asia-northeast1 (Tokyo)</option>
-              <option value="asia-southeast1">asia-southeast1 (Singapore)</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Featured Critic Models Grid -->
-        <div class="model-cards-grid" id="critic-cards-container">
-          <!-- Populated by renderCriticCards() -->
-        </div>
-
-        <!-- Dropdown Selector for Other Models Enabled on Linked Project -->
-        <div class="gcp-dropdown-selector-bar">
-          <div class="gcp-dropdown-left">
-            <div>
-              <div class="gcp-dropdown-label">Other Discovered Models to use as Critic (<code id="critic-dropdown-project-label">devbench-eval-sandbox</code>)</div>
-              <div class="gcp-dropdown-sub">Select from any other frontier model or partner endpoint enabled in your linked Google Cloud project.</div>
-            </div>
-          </div>
-          <div class="gcp-dropdown-right">
-            <select id="critic-models-dropdown" onchange="selectCriticModel(this.value)" aria-label="Select alternative critic model">
-              <option value="gemini-3.8-flash">Gemini 3.8 Flash (High Speed &amp; High Quota)</option>
-              <option value="gemini-3.5-flash">Gemini 3.5 Flash (Cheap &amp; Fast)</option>
-              <option value="claude-sonnet-5.5">Claude Sonnet 5.5 (Anthropic Partner Model)</option>
-              <option value="claude-haiku-4-5">Claude Haiku 4.5 (Lightweight Partner Model)</option>
-              <option value="codestral-2">Codestral 2 (Mistral AI Partner Model)</option>
-              <option value="auto">Auto Cross-Evaluator (Default opposing provider policy)</option>
-              <option value="none">No LLM Critic (Deterministic Jev assertions only)</option>
-            </select>
-          </div>
-        </div>
-      </section>
-
-      <!-- Step 5: Use Case Definition & Custom Test Suite Builder -->
-      <section class="studio-section" id="section-use-case-suite">
-        <div class="section-header">
-          <div class="section-header-left">
-            <div class="step-badge">5</div>
-            <div>
-              <h2>Define Use Case &amp; Make Your Own Test Suite</h2>
-              <p class="section-desc">Include <strong>all, some, one, or none</strong> of the pre-configured standard tests, and optionally add <strong>your own test scenarios</strong> (synthesized by the Argon Agent). A suite needs at least one test of either kind.</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="suite-builder-layout">
-          <!-- Left Panel: Add Pre-configured Standard Tests & Custom Use Cases -->
-          <div class="suite-source-panel">
-            <div class="tab-controls">
-              <button class="tab-btn active" id="tab-presets-btn" onclick="switchUseCaseTab('presets')">+ Add Pre-configured Standard Tests</button>
-              <button class="tab-btn" id="tab-custom-btn" onclick="switchUseCaseTab('custom')">+ Add Your Own Test Scenario (Argon Agent)</button>
-            </div>
-
-            <!-- Presets Tab: Select 1+ Standard Benchmark Scenarios (Initial Option) -->
-            <div id="tab-presets" class="tab-pane active">
-              <div class="input-group">
-                <label for="preset-scenario-select">Quick Select Standard Benchmark Scenario</label>
-                <div style="display: flex; gap: 0.5rem;">
-                  <select id="preset-scenario-select" onchange="onSelectPresetScenario()" style="flex: 1;">
-                    <option value="">Loading scenarios...</option>
+                <div class="input-group" style="margin-bottom: 0;">
+                  <label for="gcp-location-select">Vertex AI Region / Location</label>
+                  <select id="gcp-location-select">
+                    <option value="us-central1">us-central1 (Iowa)</option>
+                    <option value="us-east5">us-east5 (Columbus)</option>
+                    <option value="us-east4">us-east4 (N. Virginia)</option>
+                    <option value="us-west1">us-west1 (Oregon)</option>
+                    <option value="europe-west1">europe-west1 (Belgium)</option>
+                    <option value="europe-west4">europe-west4 (Netherlands)</option>
+                    <option value="asia-northeast1">asia-northeast1 (Tokyo)</option>
+                    <option value="asia-southeast1">asia-southeast1 (Singapore)</option>
+                    <option value="global">global (Multi-Region Endpoint)</option>
                   </select>
-                  <button type="button" class="secondary-btn" id="add-preset-to-suite-btn" onclick="addSelectedPresetToSuite()">
-                    + Add to Suite
+                </div>
+                <div>
+                  <button type="button" class="primary-btn" id="save-gcp-config-btn" onclick="saveGcpConfiguration()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4C9.11 4 6.6 5.64 5.35 8.04C2.34 8.36 0 10.91 0 14C0 17.31 2.69 20 6 20H19C21.76 20 24 17.76 24 15C24 12.36 21.95 10.22 19.35 10.04ZM15.5 13H13V16C13 16.55 12.55 17 12 17C11.45 17 11 16.55 11 16V13H8.5C8.05 13 7.83 12.46 8.15 12.15L11.65 8.65C11.85 8.45 12.16 8.45 12.36 8.65L15.86 12.15C16.17 12.46 15.95 13 15.5 13Z" fill="currentColor"/>
+                    </svg>
+                    <span>Link &amp; Discover Models</span>
                   </button>
                 </div>
               </div>
 
-              <div class="input-group" style="margin-bottom: 0;">
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
-                  <label style="margin-bottom: 0;">Check the Standard Tests to Include (all, some, one, or none):</label>
-                  <div style="display: flex; gap: 0.4rem;">
-                    <button type="button" class="chip-btn" id="select-all-standard-btn" onclick="selectAllStandardScenarios()">Select All</button>
-                    <button type="button" class="chip-btn" id="clear-standard-btn" onclick="clearStandardScenarios()">Select None</button>
+              <label class="radio-label gcp-verify-partner-label" title="Partner models (Anthropic, Mistral, Meta) must be enabled per project in Model Garden.">
+                <input type="checkbox" id="gcp-verify-partner-toggle">
+                <span>Also verify partner-model access while linking (Anthropic/Gemini checks are free; other partners send a 1-token request)</span>
+              </label>
+
+              <!-- GCP Callout Banner: ADC Instructions -->
+              <div class="gcp-adc-instructions-card gcp-callout-banner callout-info">
+                <div class="gcp-adc-header-line">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" fill="#1a73e8"/>
+                  </svg>
+                  <strong>Vertex AI CLI &amp; Application Default Credentials (ADC)</strong>
+                </div>
+                <p class="gcp-adc-text">
+                  DevBench invokes Vertex AI models and the <strong>Gemini Decision 1</strong> System 1 critic using local OAuth credentials via <code>gcloud auth application-default print-access-token</code> without third-party API keys:
+                </p>
+                <div class="gcp-adc-command-bar">
+                  <code id="adc-cmd-text">gcloud auth application-default login</code>
+                  <button type="button" class="btn-copy-small" onclick="copyAdcLoginCommand(this)" title="Copy CLI Command">Copy Command</button>
+                </div>
+              </div>
+
+              <div class="gcp-link-status" id="gcp-link-status" data-state="offline">
+                Offline demo catalog — link a GCP project to discover the models enabled in it.
+              </div>
+
+              <div class="miq-enablement-section" id="miq-enablement-section">
+                <div class="miq-enablement-header">
+                  <div>
+                    <h3>Models Available in the Linked GCP Project</h3>
+                    <p class="miq-enablement-sub" id="miq-enablement-sub">Enabled models populate the Model Selection tab. Partner models marked "Unverified" can be checked via <strong>Verify</strong>.</p>
+                  </div>
+                  <div class="header-actions-inline">
+                    <span class="badge badge-recommended" id="enabled-miq-count-badge">0 Models Enabled</span>
+                    <button type="button" class="chip-btn miq-collapse-btn" id="toggle-miq-collapse-btn" onclick="toggleMiqSectionCollapse()" title="Collapse or Expand Models Available section">
+                      <span id="miq-collapse-icon" style="display: inline-flex; align-items: center;">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M7.41 8.59L12 13.17L16.59 8.59L18 10L12 16L6 10L7.41 8.59Z"/>
+                        </svg>
+                      </span>
+                      <span id="miq-collapse-text">Collapse Models</span>
+                    </button>
                   </div>
                 </div>
-                <div class="standard-scenarios-checklist" id="standard-scenarios-checklist">
-                  <!-- Populated dynamically with checkboxes for implemented standard scenarios (easy_deployment, model_training, oauth_api_enablement, storage_operations) -->
+
+                <div class="miq-collapsible-body" id="miq-collapsible-body">
+                  <div class="miq-pagination-bar" id="miq-pagination-bar-top">
+                    <div class="miq-page-size-picker">
+                      <label for="miq-page-size-select">Show:</label>
+                      <select id="miq-page-size-select" onchange="changeMiqPageSize(this.value)">
+                        <option value="12" selected>12 models / page</option>
+                        <option value="9">9 models / page</option>
+                      </select>
+                    </div>
+                    <div class="miq-page-info" id="miq-page-info">Showing models...</div>
+                    <div class="miq-page-nav" id="miq-page-nav-top"></div>
+                  </div>
+
+                  <div class="miq-toggles-grid" id="gcp-miq-toggles-container"></div>
+
+                  <div class="miq-pagination-bar miq-pagination-bottom" id="miq-pagination-bar-bottom">
+                    <div class="miq-page-info-bottom" id="miq-page-info-bottom">Page 1</div>
+                    <div class="miq-page-nav" id="miq-page-nav-bottom"></div>
+                  </div>
                 </div>
-              </div>
-            </div>
 
-            <!-- Custom Tab: Create 1+ Custom Use Cases -->
-            <div id="tab-custom" class="tab-pane">
-              <div class="quick-templates">
-                <span class="templates-label">Quick Templates:</span>
-                <button class="chip-btn" type="button" onclick="applyTemplate('skill_bigquery_alert')">BigQuery Alerting Skill</button>
-                <button class="chip-btn" type="button" onclick="applyTemplate('gcp_cloudrun_workflow')">Cloud Run GCP Workflow</button>
-                <button class="chip-btn" type="button" onclick="applyTemplate('codebase_flask_to_go')">Flask to Go Translation</button>
-              </div>
-
-              <div class="input-group">
-                <label for="custom-scenario-title-input">Custom Use Case Title (Optional)</label>
-                <input type="text" id="custom-scenario-title-input" placeholder="e.g. BigQuery Real-Time Anomaly Skill">
-              </div>
-
-              <div class="input-group">
-                <label for="scenario-prompt-input">Custom Use Case Description</label>
-                <textarea id="scenario-prompt-input" rows="4" placeholder="Describe the task or capability to test, e.g.: Create an agent skill that validates JSON customer records against a strict schema, records telemetry into BigQuery, and alerts Pub/Sub on validation failure."></textarea>
-              </div>
-
-              <div class="action-row">
-                <button class="primary-btn" id="generate-suite-btn" onclick="generateArgonSuite()" style="display: inline-flex; align-items: center; gap: 0.45rem;">
-                  <span class="btn-icon">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="vertical-align: middle;">
-                      <path d="M12 2C12 7.5 7.5 12 2 12C7.5 12 12 16.5 12 22C12 16.5 16.5 12 22 12C16.5 12 12 7.5 12 2Z" fill="currentColor"/>
+                <div class="miq-collapsed-summary" id="miq-collapsed-summary" style="display: none;" onclick="toggleMiqSectionCollapse()">
+                  <span class="collapsed-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                      <path d="M12 2C12 7.5 7.5 12 2 12C7.5 12 12 16.5 12 22C12 16.5 16.5 12 22 12C16.5 12 12 7.5 12 2Z" fill="#1a73e8"/>
                     </svg>
                   </span>
-                  <span>Synthesize &amp; Add Custom Use Case to Suite</span>
+                  <span id="miq-collapsed-text">Models Available section is collapsed. Click to expand.</span>
+                  <span class="badge badge-speed" style="margin-left: auto;">Expand Models</span>
+                </div>
+              </div>
+
+              <!-- Custom Model / Dedicated Endpoint Registration -->
+              <div class="custom-endpoint-setup-card" id="custom-gcp-model-card">
+                <div class="custom-endpoint-header">
+                  <h4>Connect Custom Model or Dedicated Vertex AI Endpoint</h4>
+                  <p class="section-desc">Register an Agent Platform Managed Model (Gemini) or Self-Deployed Dedicated Endpoint (Llama, Gemma, Mistral).</p>
+                </div>
+                <div class="gcp-config-grid custom-endpoint-grid">
+                  <div class="input-group" style="margin-bottom: 0;">
+                    <label for="custom-model-type-select">Model Category</label>
+                    <select id="custom-model-type-select" onchange="onCustomModelTypeChange(this.value)">
+                      <option value="managed">managed</option>
+                      <option value="dedicated_endpoint">dedicated_endpoint</option>
+                    </select>
+                  </div>
+                  <div class="input-group" style="margin-bottom: 0;">
+                    <label for="custom-endpoint-id-input" id="custom-endpoint-id-label">Publisher Name or Model ID</label>
+                    <input type="text" id="custom-endpoint-id-input" placeholder="e.g. publishers/google/models/gemini-3.1-pro or 728193049102">
+                  </div>
+                  <div class="input-group" style="margin-bottom: 0;">
+                    <label for="custom-model-name-input">Display Name / Alias (Optional)</label>
+                    <input type="text" id="custom-model-name-input" placeholder="e.g. Llama 3.1 70B Prod">
+                  </div>
+                  <div>
+                    <button type="button" class="secondary-btn" id="add-custom-model-btn" onclick="submitCustomGcpModel()">
+                      <span>+ Add Model</span>
+                    </button>
+                  </div>
+                </div>
+                <div id="custom-model-feedback" style="display: none; margin-top: 0.5rem; font-size: 0.8rem;"></div>
+              </div>
+            </section>
+
+            <div class="tab-panel-footer">
+              <button type="button" class="secondary-btn tab-nav-prev" data-nav="prev" disabled aria-label="Previous step">← Previous</button>
+              <span class="tab-footer-progress">Step 1 of 7 • Initial Setup</span>
+              <button type="button" class="primary-btn tab-nav-next" data-nav="next" onclick="navigateStudioTabDelta(1)">Next: Model Selection →</button>
+            </div>
+          </div>
+
+          <!-- ============================================================
+               TAB PANEL 2: Model Selection (MIQ)
+               ============================================================ -->
+          <div
+            class="studio-tabpanel"
+            role="tabpanel"
+            id="panel-models"
+            aria-labelledby="tab-models"
+            data-panel="models"
+            hidden
+          >
+            <section class="studio-section" id="section-select-models">
+              <div class="section-header">
+                <div class="section-header-left">
+                  <div class="step-badge" aria-hidden="true">2</div>
+                  <div>
+                    <h2>Select Frontier Models — Model in Question (MIQ)</h2>
+                    <p class="section-desc">Choose the candidate model to evaluate. Only models enabled in your linked Google Cloud project's Model Garden are selectable: featured models appear as cards, and additional enabled models are available in the dropdown.</p>
+                  </div>
+                </div>
+                <div class="badge badge-recommended" id="active-model-indicator">Active Model: Gemini 4 Argon</div>
+              </div>
+
+              <div class="model-cards-grid" id="model-cards-container">
+                <div class="loading-placeholder">Loading Frontier Models...</div>
+              </div>
+
+              <div class="gcp-dropdown-selector-bar">
+                <div class="gcp-dropdown-left">
+                  <div>
+                    <div class="gcp-dropdown-label">Other Models Enabled in Linked GCP Project (<code id="dropdown-project-label">devbench-eval-sandbox</code>)</div>
+                    <div class="gcp-dropdown-sub">Select from additional Vertex AI Model Garden MIQs enabled in your project configuration.</div>
+                  </div>
+                </div>
+                <div class="gcp-dropdown-controls">
+                  <select id="enabled-models-dropdown" onchange="onSelectDropdownModel(this.value)" aria-label="Select additional enabled model from linked GCP project">
+                    <option value="">-- Select other enabled model from GCP project --</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="selected-dropdown-model-banner" id="selected-dropdown-model-banner" style="display: none;">
+                <div style="display: flex; align-items: center; gap: 0.85rem;">
+                  <div class="model-brand-logo" id="dropdown-selected-logo"></div>
+                  <div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                      <strong id="dropdown-selected-name" style="font-size: 0.92rem;">Model Name</strong>
+                      <span class="badge badge-recommended">Selected via GCP Project Dropdown</span>
+                    </div>
+                    <div id="dropdown-selected-desc" style="font-size: 0.8rem; color: var(--text-secondary);"></div>
+                  </div>
+                </div>
+                <div id="dropdown-selected-pricing" style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--google-green); font-weight: 600;"></div>
+              </div>
+            </section>
+
+            <div class="tab-panel-footer">
+              <button type="button" class="secondary-btn tab-nav-prev" data-nav="prev" onclick="navigateStudioTabDelta(-1)">← Previous: Initial Setup</button>
+              <span class="tab-footer-progress">Step 2 of 7 • Model Selection</span>
+              <button type="button" class="primary-btn tab-nav-next" data-nav="next" onclick="navigateStudioTabDelta(1)">Next: Harness &amp; Skills →</button>
+            </div>
+          </div>
+
+          <!-- ============================================================
+               TAB PANEL 3: Harness & Skills
+               ============================================================ -->
+          <div
+            class="studio-tabpanel"
+            role="tabpanel"
+            id="panel-harness"
+            aria-labelledby="tab-harness"
+            data-panel="harness"
+            hidden
+          >
+            <!-- Internal Sub-View Toggle Bar -->
+            <div class="gcp-subfilter-bar" role="group" aria-label="Harness and Skills sub-sections">
+              <button type="button" class="gcp-subfilter-btn active" data-subfilter="all" onclick="filterHarnessSkillsView('all', this)">All Configuration</button>
+              <button type="button" class="gcp-subfilter-btn" data-subfilter="harness" onclick="filterHarnessSkillsView('harness', this)">Agent Harness &amp; Harbor</button>
+              <button type="button" class="gcp-subfilter-btn" data-subfilter="skills" onclick="filterHarnessSkillsView('skills', this)">Custom Agent Skills (Optional)</button>
+            </div>
+
+            <!-- Sub-Card A: Agent Harness & Harbor Sandbox -->
+            <section class="studio-section" id="section-select-harness">
+              <div class="section-header">
+                <div class="section-header-left">
+                  <div class="step-badge" aria-hidden="true">3A</div>
+                  <div>
+                    <h2>Configure Agent Harness &amp; Harbor Sandbox Permissions</h2>
+                    <p class="section-desc">Choose the coding agent that hosts the MIQ during evaluation. <strong>Antigravity (AGY)</strong> is the default; <strong>Jetski</strong>, <strong>Claude Code</strong>, <strong>OpenCode</strong>, <strong>Codex</strong>, or any custom CLI registered below can execute inside Harbor sandboxes.</p>
+                  </div>
+                </div>
+                <div class="header-actions-inline">
+                  <button type="button" class="secondary-btn" id="refresh-harnesses-btn" onclick="fetchHarnesses()" title="Re-scan this machine for installed agent CLIs">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor"/></svg>
+                    <span>Re-detect</span>
+                  </button>
+                  <div class="badge badge-speed" id="internal-google-perms-badge" title="Application Default Credentials (ADC) &amp; least-privilege IAM provisioned in Harbor sandbox">
+                    <span>Internal Google Default Permissions: Active</span>
+                  </div>
+                  <div class="badge badge-recommended" id="active-harness-indicator">Active Harness: AGY</div>
+                </div>
+              </div>
+
+              <div class="harness-cards-grid" id="harness-cards-container">
+                <div class="loading-placeholder">Loading Agent Harnesses...</div>
+              </div>
+
+              <div class="harness-warning" id="harness-warning" style="display: none;"></div>
+
+              <div class="harness-sandbox-config-bar" id="internal-google-permissions-bar">
+                <div class="sandbox-layer-header">
+                  <div class="sandbox-layer-header-left">
+                    <div class="sandbox-layer-icon" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 2L4 5V11.09C4 16.14 7.41 20.85 12 22C16.59 20.85 20 16.14 20 11.09V5L12 2ZM10 15.5L6.5 12L7.91 10.59L10 12.67L16.09 6.59L17.5 8L10 15.5Z" fill="#1a73e8"/>
+                      </svg>
+                    </div>
+                    <div class="sandbox-layer-titles">
+                      <div class="sandbox-layer-title">
+                        <span>Harbor Sandbox Execution &amp; Internal Google Default Permissions</span>
+                        <code id="sandbox-sa-label" class="sandbox-sa-chip">devbench-sa@devbench-eval-sandbox.iam.gserviceaccount.com</code>
+                      </div>
+                      <div class="sandbox-layer-sub" id="sandbox-permissions-sub">
+                        ADC mounted at <code>/var/run/secrets/google/adc.json</code> • Roles: <code>roles/aiplatform.user</code>, <code>roles/serviceusage.serviceUsageConsumer</code>, <code>roles/logging.logWriter</code>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="sandbox-layer-toggle-wrap">
+                    <label class="radio-label sandbox-toggle-label" title="Execute selected agent harness inside a Harbor sandbox trial package">
+                      <input type="checkbox" id="harbor-sandbox-toggle" checked>
+                      <span>Run in Harbor Sandbox</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="sandbox-dropdown-grid">
+                  <div class="sandbox-dropdown-card">
+                    <div class="sandbox-dropdown-card-header">
+                      <label for="harbor-env-select" class="sandbox-dropdown-label">Sandbox Container Runtime</label>
+                      <span class="sandbox-dropdown-badge">Harbor Env</span>
+                    </div>
+                    <div class="sandbox-dropdown-select-wrap">
+                      <select id="harbor-env-select" aria-label="Select Harbor container runtime environment">
+                        <option value="podman" selected>Podman (Rootless Isolation - Recommended)</option>
+                        <option value="docker">Docker (Host Container Daemon)</option>
+                        <option value="modal">Modal Cloud (Serverless Remote Sandbox)</option>
+                        <option value="daytona">Daytona (Secure Dev Environment)</option>
+                      </select>
+                      <div class="sandbox-select-arrow" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 10L12 15L17 10H7Z" fill="currentColor"/></svg>
+                      </div>
+                    </div>
+                    <span class="sandbox-dropdown-hint">Rootless container isolation with ADC mounted read-only.</span>
+                  </div>
+
+                  <div class="sandbox-dropdown-card">
+                    <div class="sandbox-dropdown-card-header">
+                      <label for="additional-harnesses-dropdown" class="sandbox-dropdown-label">Additional Coding Agent Harness</label>
+                      <span class="sandbox-dropdown-badge">Detected CLIs</span>
+                    </div>
+                    <div class="sandbox-dropdown-select-wrap">
+                      <select id="additional-harnesses-dropdown" onchange="onSelectDropdownHarness(this.value)" aria-label="Select additional or custom agent harness">
+                        <option value="">-- Additional Installed Harnesses --</option>
+                      </select>
+                      <div class="sandbox-select-arrow" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 10L12 15L17 10H7Z" fill="currentColor"/></svg>
+                      </div>
+                    </div>
+                    <span class="sandbox-dropdown-hint">Select secondary detected CLIs or register a custom harness below.</span>
+                  </div>
+                </div>
+              </div>
+
+              <details class="custom-harness-panel" id="custom-harness-panel">
+                <summary>+ Register another coding agent installed on this machine</summary>
+                <div class="form-row" style="margin-top: 0.75rem;">
+                  <div class="input-group flex-1">
+                    <label for="custom-harness-name">Harness Name</label>
+                    <input type="text" id="custom-harness-name" placeholder="e.g. Aider">
+                  </div>
+                  <div class="input-group flex-1">
+                    <label for="custom-harness-binary">CLI Binary (name on PATH or absolute path)</label>
+                    <input type="text" id="custom-harness-binary" placeholder="e.g. aider">
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="input-group flex-2">
+                    <label for="custom-harness-command">Headless Command Template (optional; placeholders {binary} {prompt} {model})</label>
+                    <input type="text" id="custom-harness-command" placeholder="{binary} --message {prompt} --model {model} --yes">
+                  </div>
+                  <div class="input-group flex-1 action-cell">
+                    <button type="button" class="primary-btn" id="register-harness-btn" onclick="registerCustomHarness()">Register Harness</button>
+                  </div>
+                </div>
+              </details>
+            </section>
+
+            <!-- Sub-Card B: Custom Agent Skills -->
+            <section class="studio-section" id="section-attach-skills">
+              <div class="section-header">
+                <div class="section-header-left">
+                  <div class="step-badge" aria-hidden="true">3B</div>
+                  <div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                      <h2>Attach Custom Agent Skills to Evaluated Model</h2>
+                      <span class="badge badge-coding">Optional</span>
+                    </div>
+                    <p class="section-desc">Mount one or more <strong>Agent Skills (<code>SKILL.md</code>)</strong> onto the MIQ inside the selected harness and Harbor sandbox. Enable <strong>A/B Skill Comparison</strong> to measure score, pass-rate, latency, and token deltas against baseline.</p>
+                  </div>
+                </div>
+                <div class="header-actions-inline">
+                  <button type="button" class="secondary-btn" id="refresh-skills-btn" onclick="fetchAvailableSkills()" title="Re-scan workspace and home skill directories">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor"/></svg>
+                    <span>Re-scan Skills</span>
+                  </button>
+                  <div class="badge badge-recommended" id="active-skills-indicator">0 Skills Attached (Baseline)</div>
+                </div>
+              </div>
+
+              <div class="skills-step-layout">
+                <div class="skills-catalog-panel">
+                  <div class="skills-panel-header">
+                    <span class="manifest-title">Available Skills Catalog</span>
+                    <div style="display: flex; gap: 0.4rem;">
+                      <button type="button" class="chip-btn" id="select-all-skills-btn" onclick="selectAllAvailableSkills()">Select All</button>
+                      <button type="button" class="chip-btn" id="clear-skills-btn" onclick="clearAttachedSkills()">Clear (Pure Baseline)</button>
+                    </div>
+                  </div>
+                  <div class="input-group" style="margin-bottom: 0.65rem;">
+                    <input type="text" id="skills-filter-input" oninput="renderAvailableSkillsList()" placeholder="Filter discovered, workspace, or custom skills...">
+                  </div>
+                  <div class="standard-scenarios-checklist skills-checklist" id="available-skills-checklist">
+                    <div class="loading-placeholder">Scanning local Agent Skills...</div>
+                  </div>
+                </div>
+
+                <div class="skills-author-panel">
+                  <div class="skills-panel-header">
+                    <span class="manifest-title">Add Your Own Custom Skill</span>
+                    <span class="badge badge-speed">Mounts into Sandbox</span>
+                  </div>
+
+                  <div class="input-group" style="margin-bottom: 0.75rem;">
+                    <label for="custom-skill-path-input">Load from Local Skill Directory or <code>SKILL.md</code> Path</label>
+                    <div style="display: flex; gap: 0.5rem;">
+                      <input type="text" id="custom-skill-path-input" placeholder="/path/to/my-skill or ~/.gemini/skills/my-skill/SKILL.md" style="flex: 1;">
+                      <button type="button" class="secondary-btn" id="load-skill-path-btn" onclick="registerSkillFromPath()">Load Path</button>
+                    </div>
+                  </div>
+
+                  <div class="skill-inline-divider">
+                    <span>or upload / paste inline <code>SKILL.md</code> instructions</span>
+                  </div>
+
+                  <div class="form-row" style="margin-bottom: 0.55rem;">
+                    <div class="input-group flex-1" style="margin-bottom: 0;">
+                      <label for="custom-skill-name-input">Skill Name</label>
+                      <input type="text" id="custom-skill-name-input" placeholder="e.g. cloud-run-iap-guardrails">
+                    </div>
+                    <div class="input-group flex-1" style="margin-bottom: 0;">
+                      <label for="custom-skill-file-input">Import <code>.md</code> File (Optional)</label>
+                      <input type="file" id="custom-skill-file-input" accept=".md,.txt,.markdown" onchange="handleSkillFileUpload(this)">
+                    </div>
+                  </div>
+
+                  <div class="input-group" style="margin-bottom: 0.55rem;">
+                    <label for="custom-skill-desc-input">Trigger / Capability Description</label>
+                    <input type="text" id="custom-skill-desc-input" placeholder="When and why the evaluated model should apply this skill...">
+                  </div>
+
+                  <div class="input-group" style="margin-bottom: 0.65rem;">
+                    <label for="custom-skill-content-input">Skill Instructions (<code>SKILL.md</code> Markdown)</label>
+                    <textarea id="custom-skill-content-input" rows="4" placeholder="# Skill Instructions&#10;1. Enforce least-privilege IAM roles...&#10;2. Verify idempotent resource teardown..."></textarea>
+                  </div>
+
+                  <div class="action-row" style="justify-content: space-between; align-items: center;">
+                    <span id="custom-skill-feedback" style="font-size: 0.78rem; color: var(--text-secondary);"></span>
+                    <button type="button" class="primary-btn" id="add-inline-skill-btn" onclick="registerInlineSkill()">
+                      <span>+ Register &amp; Attach Skill</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="skill-ab-comparison-bar" id="skill-ab-comparison-bar">
+                <div class="skill-ab-left">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M9 3L5 6.99H8V14H10V6.99H13L9 3ZM16 17.01V10H14V17.01H11L15 21L19 17.01H16Z" fill="#1a73e8"/>
+                  </svg>
+                  <div>
+                    <div class="skill-ab-title">Assess Skill Differences &amp; Environment Improvements (A/B Baseline Comparison)</div>
+                    <div class="skill-ab-sub">Runs your suite <strong>without skills (Baseline)</strong> and <strong>with attached skills</strong>, reporting side-by-side score, pass-rate, latency, and token cost deltas.</div>
+                  </div>
+                </div>
+                <label class="radio-label sandbox-toggle-label">
+                  <input type="checkbox" id="compare-skills-toggle" onchange="onToggleCompareSkills(this.checked)">
+                  <span>Compare With vs. Without Skills</span>
+                </label>
+              </div>
+            </section>
+
+            <div class="tab-panel-footer">
+              <button type="button" class="secondary-btn tab-nav-prev" data-nav="prev" onclick="navigateStudioTabDelta(-1)">← Previous: Model Selection</button>
+              <span class="tab-footer-progress">Step 3 of 7 • Harness &amp; Skills</span>
+              <button type="button" class="primary-btn tab-nav-next" data-nav="next" onclick="navigateStudioTabDelta(1)">Next: Critic Selection →</button>
+            </div>
+          </div>
+
+          <!-- ============================================================
+               TAB PANEL 4: Critic Selection (System 1 Gemini Decision 1 + System 2)
+               ============================================================ -->
+          <div
+            class="studio-tabpanel"
+            role="tabpanel"
+            id="panel-critic"
+            aria-labelledby="tab-critic"
+            data-panel="critic"
+            hidden
+          >
+            <section class="studio-section" id="section-select-critic">
+              <!-- Always-On System 1 Baseline Critic Card -->
+              <div class="system1-critic-card" id="system1-critic-card" data-critic-model="gemini-decision-1">
+                <div class="system1-card-header">
+                  <div class="system1-title-group">
+                    <div class="model-brand-logo system1-logo" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <defs>
+                          <linearGradient id="decision1CardGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#1a73e8"/>
+                            <stop offset="55%" stop-color="#4285f4"/>
+                            <stop offset="100%" stop-color="#1e8e3e"/>
+                          </linearGradient>
+                        </defs>
+                        <path d="M12 2C12 7.52 16.48 12 22 12C16.48 12 12 16.48 12 22C12 16.48 7.52 12 2 12C7.52 12 12 7.52 12 2Z" fill="url(#decision1CardGrad)"/>
+                      </svg>
+                    </div>
+                    <div>
+                      <div class="system1-title-row">
+                        <h3 id="system1-critic-name">System 1 Baseline Critic: Gemini Decision 1 (Vertex AI)</h3>
+                        <span class="badge badge-speed" id="system1-always-on-badge">Always On • System 1</span>
+                        <span class="badge badge-recommended">Vertex AI</span>
+                      </div>
+                      <p class="system1-desc" id="system1-critic-desc">
+                        Every evaluation run is deterministically graded on a 1–5 rubric by <strong>Gemini Decision 1</strong> via Google Cloud Vertex AI using the same linked project, credentials, and invariance controls (<code>temperature=0.0</code>, <code>seed=42</code>) as the assessed MIQ.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div class="system1-meta-strip">
+                  <div class="system1-meta-item">
+                    <span class="meta-label">Model ID</span>
+                    <code id="system1-model-id">gemini-decision-1</code>
+                  </div>
+                  <div class="system1-meta-item">
+                    <span class="meta-label">GCP Project</span>
+                    <code id="system1-project-label">devbench-eval-sandbox</code>
+                  </div>
+                  <div class="system1-meta-item">
+                    <span class="meta-label">Location</span>
+                    <code id="system1-location-label">us-central1</code>
+                  </div>
+                  <div class="system1-meta-item">
+                    <span class="meta-label">Invariance</span>
+                    <code id="system1-invariance-label">temp=0.0 • seed=42</code>
+                  </div>
+                  <div class="system1-meta-item">
+                    <span class="meta-label">List Pricing</span>
+                    <code id="system1-pricing-label">$0.50/M in • $2.00/M out</code>
+                  </div>
+                </div>
+              </div>
+
+              <!-- System 2 Actor-Critic Panel Configuration -->
+              <div class="section-header" style="margin-top: 1.25rem;">
+                <div class="section-header-left">
+                  <div class="step-badge" aria-hidden="true">4</div>
+                  <div>
+                    <h2>System 2 Actor-Critic Panel — Multi-Perspective Evaluator</h2>
+                    <p class="section-desc">Select the optional System 2 frontier model that performs multi-perspective architectural, execution, and GCP grounding reviews. Switch to <strong>Gemini 3.8 Flash</strong> for high throughput or select <strong>No System 2 Panel</strong> to skip System 2 — <strong>Gemini Decision 1 (Vertex AI)</strong> still grades every run.</p>
+                  </div>
+                </div>
+                <div class="header-actions-inline">
+                  <div class="badge badge-speed" id="active-critic-location-indicator">Location: us-central1</div>
+                  <div class="badge badge-recommended" id="active-critic-indicator">Active Critic: Gemini 3.8 Flash</div>
+                </div>
+              </div>
+
+              <div class="critic-location-bar">
+                <div class="critic-location-left">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 2C8.13 2 5 5.13 5 9C5 14.25 12 22 12 22C12 22 19 14.25 19 9C19 5.13 15.87 2 12 2ZM12 11.5C10.62 11.5 9.5 10.38 9.5 9C9.5 7.62 10.62 6.5 12 6.5C13.38 6.5 14.5 7.62 14.5 9C14.5 10.38 13.38 11.5 12 11.5Z" fill="#1a73e8"/>
+                  </svg>
+                  <div>
+                    <div class="critic-location-title">System 2 Critic GCP Serving Location / Region</div>
+                    <div class="critic-location-sub">Select the Vertex AI region serving the System 2 critic endpoint.</div>
+                  </div>
+                </div>
+                <div>
+                  <select id="critic-location-select" onchange="onCriticLocationChange(this.value)" aria-label="Choose Critic GCP Location">
+                    <option value="us-central1" selected>us-central1 (Iowa - Recommended)</option>
+                    <option value="global">global (Multi-Region Endpoint)</option>
+                    <option value="us-east5">us-east5 (Columbus)</option>
+                    <option value="us-east4">us-east4 (N. Virginia)</option>
+                    <option value="us-west1">us-west1 (Oregon)</option>
+                    <option value="us-west4">us-west4 (Las Vegas)</option>
+                    <option value="europe-west1">europe-west1 (Belgium)</option>
+                    <option value="europe-west4">europe-west4 (Netherlands)</option>
+                    <option value="asia-northeast1">asia-northeast1 (Tokyo)</option>
+                    <option value="asia-southeast1">asia-southeast1 (Singapore)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="model-cards-grid" id="critic-cards-container"></div>
+
+              <div class="gcp-dropdown-selector-bar">
+                <div class="gcp-dropdown-left">
+                  <div>
+                    <div class="gcp-dropdown-label">Other Discovered Models to use as System 2 Critic (<code id="critic-dropdown-project-label">devbench-eval-sandbox</code>)</div>
+                    <div class="gcp-dropdown-sub">Select from any other frontier model or partner endpoint enabled in your linked GCP project.</div>
+                  </div>
+                </div>
+                <div class="gcp-dropdown-controls">
+                  <select id="critic-models-dropdown" onchange="selectCriticModel(this.value)" aria-label="Select alternative System 2 critic model">
+                    <option value="gemini-3.8-flash">Gemini 3.8 Flash (High Speed &amp; High Quota)</option>
+                    <option value="gemini-3.5-flash">Gemini 3.5 Flash (Cheap &amp; Fast)</option>
+                    <option value="claude-sonnet-5.5">Claude Sonnet 5.5 (Anthropic Partner Model)</option>
+                    <option value="claude-haiku-4-5">Claude Haiku 4.5 (Lightweight Partner Model)</option>
+                    <option value="codestral-2">Codestral 2 (Mistral AI Partner Model)</option>
+                    <option value="auto">Auto Cross-Evaluator (Opposing provider policy)</option>
+                    <option value="none">No System 2 Panel (Gemini Decision 1 Only)</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <div class="tab-panel-footer">
+              <button type="button" class="secondary-btn tab-nav-prev" data-nav="prev" onclick="navigateStudioTabDelta(-1)">← Previous: Harness &amp; Skills</button>
+              <span class="tab-footer-progress">Step 4 of 7 • Critic Selection</span>
+              <button type="button" class="primary-btn tab-nav-next" data-nav="next" onclick="navigateStudioTabDelta(1)">Next: Scenario Suite →</button>
+            </div>
+          </div>
+
+          <!-- ============================================================
+               TAB PANEL 5: Scenario Suite
+               ============================================================ -->
+          <div
+            class="studio-tabpanel"
+            role="tabpanel"
+            id="panel-scenarios"
+            aria-labelledby="tab-scenarios"
+            data-panel="scenarios"
+            hidden
+          >
+            <section class="studio-section" id="section-use-case-suite">
+              <div class="section-header">
+                <div class="section-header-left">
+                  <div class="step-badge" aria-hidden="true">5</div>
+                  <div>
+                    <h2>Define Use Case &amp; Make Your Own Test Suite</h2>
+                    <p class="section-desc">Include <strong>all, some, one, or none</strong> of the pre-configured standard tests, and optionally synthesize <strong>custom test scenarios</strong> via the Argon Agent. A suite requires at least one test.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="suite-builder-layout">
+                <div class="suite-source-panel">
+                  <div class="tab-controls">
+                    <button type="button" class="tab-btn active" id="tab-presets-btn" onclick="switchUseCaseTab('presets')">+ Standard Benchmark Tests</button>
+                    <button type="button" class="tab-btn" id="tab-custom-btn" onclick="switchUseCaseTab('custom')">+ Custom Use Case (Argon Agent)</button>
+                  </div>
+
+                  <div id="tab-presets" class="tab-pane active">
+                    <div class="input-group">
+                      <label for="preset-scenario-select">Quick Select Standard Benchmark Scenario</label>
+                      <div style="display: flex; gap: 0.5rem;">
+                        <select id="preset-scenario-select" onchange="onSelectPresetScenario()" style="flex: 1;">
+                          <option value="">Loading scenarios...</option>
+                        </select>
+                        <button type="button" class="secondary-btn" id="add-preset-to-suite-btn" onclick="addSelectedPresetToSuite()">+ Add to Suite</button>
+                      </div>
+                    </div>
+
+                    <div class="input-group" style="margin-bottom: 0;">
+                      <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
+                        <label style="margin-bottom: 0;">Check the Standard Tests to Include:</label>
+                        <div style="display: flex; gap: 0.4rem;">
+                          <button type="button" class="chip-btn" id="select-all-standard-btn" onclick="selectAllStandardScenarios()">Select All</button>
+                          <button type="button" class="chip-btn" id="clear-standard-btn" onclick="clearStandardScenarios()">Select None</button>
+                        </div>
+                      </div>
+                      <div class="standard-scenarios-checklist" id="standard-scenarios-checklist"></div>
+                    </div>
+                  </div>
+
+                  <div id="tab-custom" class="tab-pane">
+                    <div class="quick-templates">
+                      <span class="templates-label">Quick Templates:</span>
+                      <button class="chip-btn" type="button" onclick="applyTemplate('skill_bigquery_alert')">BigQuery Alerting Skill</button>
+                      <button class="chip-btn" type="button" onclick="applyTemplate('gcp_cloudrun_workflow')">Cloud Run GCP Workflow</button>
+                      <button class="chip-btn" type="button" onclick="applyTemplate('codebase_flask_to_go')">Flask to Go Translation</button>
+                    </div>
+
+                    <div class="input-group">
+                      <label for="custom-scenario-title-input">Custom Use Case Title (Optional)</label>
+                      <input type="text" id="custom-scenario-title-input" placeholder="e.g. BigQuery Real-Time Anomaly Skill">
+                    </div>
+
+                    <div class="input-group">
+                      <label for="scenario-prompt-input">Custom Use Case Description</label>
+                      <textarea id="scenario-prompt-input" rows="4" placeholder="Describe the task or capability to test..."></textarea>
+                    </div>
+
+                    <div class="action-row">
+                      <button type="button" class="primary-btn" id="generate-suite-btn" onclick="generateArgonSuite()">
+                        <span>Synthesize &amp; Add Custom Use Case to Suite</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="suite-manifest-panel" id="custom-suite-builder">
+                  <div class="manifest-header">
+                    <span class="manifest-title">Your Custom Test Suite</span>
+                    <div class="manifest-counts">
+                      <span class="badge badge-recommended" id="suite-standard-count-badge">1 Standard</span>
+                      <span class="badge badge-speed" id="suite-custom-count-badge">0 Custom</span>
+                    </div>
+                  </div>
+
+                  <div class="input-group">
+                    <label for="custom-suite-name-input">Test Suite Name</label>
+                    <input type="text" id="custom-suite-name-input" value="Custom Frontier Evaluation Suite" placeholder="Enter a name for your custom test suite">
+                  </div>
+
+                  <div class="suite-items-list" id="custom-suite-items-list"></div>
+
+                  <div class="action-row" style="justify-content: space-between; margin-top: 0.75rem;">
+                    <button type="button" class="secondary-btn" id="clear-custom-suite-btn" onclick="clearCustomSuite()">Reset Suite</button>
+                    <button type="button" class="primary-btn" id="save-custom-suite-btn" onclick="saveCustomTestSuite()">
+                      <span>Save Custom Test Suite</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="suite-preview-card" id="suite-preview-card" style="display: none;">
+                <div class="preview-header">
+                  <div>
+                    <span class="badge badge-recommended" id="preview-pillar-badge">Skill Creation</span>
+                    <span class="badge badge-coding" id="preview-difficulty-badge">Medium</span>
+                    <h3 id="preview-title" style="margin-top: 0.35rem; font-size: 1rem;">Synthesized Scenario Specification</h3>
+                  </div>
+                  <span class="argon-tag" id="preview-origin-tag">Synthesized by Argon-Engine</span>
+                </div>
+                <p id="preview-summary" class="preview-summary"></p>
+                <div class="preview-details-grid">
+                  <div class="detail-box">
+                    <h4>Primary Target Metrics</h4>
+                    <ul id="preview-metrics-list"></ul>
+                  </div>
+                  <div class="detail-box">
+                    <h4>Deterministic Assertions</h4>
+                    <ul id="preview-assertions-list"></ul>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <div class="tab-panel-footer">
+              <button type="button" class="secondary-btn tab-nav-prev" data-nav="prev" onclick="navigateStudioTabDelta(-1)">← Previous: Critic Selection</button>
+              <span class="tab-footer-progress">Step 5 of 7 • Scenario Suite</span>
+              <button type="button" class="primary-btn tab-nav-next" data-nav="next" onclick="navigateStudioTabDelta(1)">Next: Run &amp; Telemetry →</button>
+            </div>
+          </div>
+
+          <!-- ============================================================
+               TAB PANEL 6: Run & Telemetry
+               ============================================================ -->
+          <div
+            class="studio-tabpanel"
+            role="tabpanel"
+            id="panel-run"
+            aria-labelledby="tab-run"
+            data-panel="run"
+            hidden
+          >
+            <section class="studio-section" id="section-run-eval">
+              <div class="section-header">
+                <div class="section-header-left">
+                  <div class="step-badge" aria-hidden="true">6</div>
+                  <div>
+                    <h2>Run Assessment &amp; Live Telemetry</h2>
+                    <p class="section-desc">Execute your selected Frontier Model (MIQ) and Agent Harness against the composed Test Suite inside Harbor sandboxes, graded by <strong>System 1 (Gemini Decision 1 via Vertex AI)</strong> and the System 2 Actor-Critic panel.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Pre-flight Configuration Summary Bar -->
+              <div class="preflight-summary-strip" id="preflight-summary-strip">
+                <div class="preflight-item">
+                  <span class="meta-label">MIQ Model</span>
+                  <strong id="preflight-miq">Gemini 3.5 Flash</strong>
+                </div>
+                <div class="preflight-item">
+                  <span class="meta-label">Harness</span>
+                  <strong id="preflight-harness">AGY</strong>
+                </div>
+                <div class="preflight-item">
+                  <span class="meta-label">System 1 Critic</span>
+                  <strong id="preflight-system1">Gemini Decision 1 (Vertex AI)</strong>
+                </div>
+                <div class="preflight-item">
+                  <span class="meta-label">System 2 Critic</span>
+                  <strong id="preflight-system2">Gemini 3.8 Flash</strong>
+                </div>
+                <div class="preflight-item">
+                  <span class="meta-label">Suite Tests</span>
+                  <strong id="preflight-suite-count">1 test</strong>
+                </div>
+              </div>
+
+              <div class="execution-toolbar">
+                <div class="mode-toggle-group">
+                  <span class="label">Execution Mode:</span>
+                  <label class="radio-label">
+                    <input type="radio" name="exec-mode" value="mock" checked onchange="syncExecutionModeBadge()">
+                    <span>Hermetic Sandbox (Mock - Zero Spend)</span>
+                  </label>
+                  <label class="radio-label">
+                    <input type="radio" name="exec-mode" value="live" onchange="syncExecutionModeBadge()">
+                    <span>Live GCP Vertex AI (ADC)</span>
+                  </label>
+                </div>
+
+                <button type="button" class="primary-btn run-btn" id="run-eval-btn" onclick="startEvaluation()">
+                  <span class="btn-icon">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5V19L19 12L8 5Z" fill="currentColor"/></svg>
+                  </span>
+                  <span>Run Assessment</span>
                 </button>
               </div>
+
+              <!-- Live Telemetry Dashboard -->
+              <div class="telemetry-dashboard" id="telemetry-dashboard">
+                <div class="telemetry-card">
+                  <div class="card-title">
+                    <span>Execution Phase Timers</span>
+                    <span class="badge" id="timer-status-badge">Idle</span>
+                  </div>
+                  <div class="main-metric" id="metric-duration">0.00 <span class="metric-unit">s</span></div>
+                  <div class="phases-breakdown">
+                    <div class="phase-bar-item">
+                      <div class="phase-label"><span>Candidate Generation</span><span id="timing-candidate-ms">0 ms</span></div>
+                      <div class="progress-bar"><div class="bar-fill fill-cyan" id="bar-candidate" style="width: 0%"></div></div>
+                    </div>
+                    <div class="phase-bar-item">
+                      <div class="phase-label"><span>Harbor / Sandbox Lifecycle</span><span id="timing-sandbox-ms">0 ms</span></div>
+                      <div class="progress-bar"><div class="bar-fill fill-green" id="bar-sandbox" style="width: 0%"></div></div>
+                    </div>
+                    <div class="phase-bar-item">
+                      <div class="phase-label"><span>System 1 (Gemini Decision 1)</span><span id="timing-system1-ms">0 ms</span></div>
+                      <div class="progress-bar"><div class="bar-fill fill-blue" id="bar-system1" style="width: 0%"></div></div>
+                    </div>
+                    <div class="phase-bar-item">
+                      <div class="phase-label"><span>System 2 Actor-Critic Panel</span><span id="timing-critic-ms">0 ms</span></div>
+                      <div class="progress-bar"><div class="bar-fill fill-purple" id="bar-critic" style="width: 0%"></div></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="telemetry-card">
+                  <div class="card-title">
+                    <span>Token Usage &amp; Cost</span>
+                    <span class="badge badge-cost" id="cost-badge">USD</span>
+                  </div>
+                  <div class="main-metric cost-metric" id="metric-cost">$0.00000 <span class="metric-unit">USD</span></div>
+                  <div class="token-stats-grid">
+                    <div class="stat-item">
+                      <span class="stat-label">Candidate Input</span>
+                      <span class="stat-value" id="stat-input-tokens">0</span>
+                    </div>
+                    <div class="stat-item">
+                      <span class="stat-label">Candidate Output</span>
+                      <span class="stat-value" id="stat-output-tokens">0</span>
+                    </div>
+                    <div class="stat-item">
+                      <span class="stat-label">System 1 (Decision 1)</span>
+                      <span class="stat-value" id="stat-system1-tokens">0</span>
+                    </div>
+                    <div class="stat-item">
+                      <span class="stat-label">System 2 Critic Tokens</span>
+                      <span class="stat-value" id="stat-critic-tokens">0</span>
+                    </div>
+                    <div class="stat-item highlight stat-item-full">
+                      <span class="stat-label">Total Consumed (MIQ + System 1 + System 2)</span>
+                      <span class="stat-value" id="stat-total-tokens">0</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick jump banner once run finishes -->
+              <div class="gcp-callout-banner callout-success" id="run-complete-banner" style="display: none; margin-top: 1rem;">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+                  <div>
+                    <strong>Assessment complete.</strong>
+                    <span>Full Gemini Decision 1 rubric breakdown, metrics report, and repository export are ready in the Results &amp; Export tab.</span>
+                  </div>
+                  <button type="button" class="primary-btn" onclick="switchStudioTab('results')">Open Results &amp; Export →</button>
+                </div>
+              </div>
+            </section>
+
+            <div class="tab-panel-footer">
+              <button type="button" class="secondary-btn tab-nav-prev" data-nav="prev" onclick="navigateStudioTabDelta(-1)">← Previous: Scenario Suite</button>
+              <span class="tab-footer-progress">Step 6 of 7 • Run &amp; Telemetry</span>
+              <button type="button" class="primary-btn tab-nav-next" data-nav="next" onclick="navigateStudioTabDelta(1)">Next: Results &amp; Export →</button>
             </div>
           </div>
 
-          <!-- Right Panel: User's Custom Test Suite Composer -->
-          <div class="suite-manifest-panel" id="custom-suite-builder">
-            <div class="manifest-header">
-              <span class="manifest-title" style="display: inline-flex; align-items: center; gap: 0.45rem;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="vertical-align: middle;">
-                  <path d="M11.99 18.54L4.62 12.81L3 14.07L11.99 21.07L20.98 14.07L19.36 12.81L11.99 18.54ZM12 16L19.36 10.27L21 9L12 2L3 9L4.63 10.27L12 16Z" fill="#1a73e8"/>
-                </svg>
-                <span>Your Custom Test Suite</span>
-              </span>
-              <div class="manifest-counts">
-                <span class="badge badge-recommended" id="suite-standard-count-badge">1 Standard</span>
-                <span class="badge badge-speed" id="suite-custom-count-badge">0 Custom</span>
+          <!-- ============================================================
+               TAB PANEL 7: Results & Export
+               ============================================================ -->
+          <div
+            class="studio-tabpanel"
+            role="tabpanel"
+            id="panel-results"
+            aria-labelledby="tab-results"
+            data-panel="results"
+            hidden
+          >
+            <!-- Empty state prior to running an assessment -->
+            <div class="gcp-callout-banner callout-info" id="results-empty-state">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+                <div>
+                  <strong>No evaluation results yet.</strong>
+                  <span>Launch an assessment from the <em>Run &amp; Telemetry</em> tab to inspect System 1 (Gemini Decision 1) rubric breakdowns, metrics tables, and Git repository export options.</span>
+                </div>
+                <button type="button" class="primary-btn" onclick="switchStudioTab('run')">Go to Run &amp; Telemetry</button>
               </div>
             </div>
 
-            <div class="input-group">
-              <label for="custom-suite-name-input">Test Suite Name</label>
-              <input type="text" id="custom-suite-name-input" value="Custom Frontier Evaluation Suite" placeholder="Enter a name for your custom test suite">
-            </div>
+            <!-- Evaluation Report Section -->
+            <section class="studio-section eval-report-section" id="eval-report-section" style="display: none;">
+              <div class="section-header">
+                <div class="section-header-left">
+                  <div class="step-badge" aria-hidden="true">7</div>
+                  <div>
+                    <h2>Evaluation Report &amp; Gemini Decision 1 Metrics</h2>
+                    <p class="section-desc" id="eval-report-subtitle">Result metrics, System 1 (Gemini Decision 1) rubric scores, token usage, cost, and timing for every test in the suite.</p>
+                  </div>
+                </div>
+                <div class="header-actions-inline">
+                  <span class="badge" id="eval-report-status-badge">RUNNING</span>
+                  <button type="button" class="secondary-btn" onclick="downloadReportJson()">
+                    <span>Export JSON</span>
+                  </button>
+                  <button type="button" class="secondary-btn" onclick="downloadReportCsv()">
+                    <span>Export CSV</span>
+                  </button>
+                </div>
+              </div>
 
-            <div class="suite-items-list" id="custom-suite-items-list">
-              <!-- Populated dynamically with the selected standard + custom tests -->
-            </div>
+              <div class="report-warnings" id="eval-report-warnings" style="display: none;"></div>
 
-            <div class="action-row" style="justify-content: space-between; margin-top: 0.75rem;">
-              <button type="button" class="secondary-btn" id="clear-custom-suite-btn" onclick="clearCustomSuite()">
-                Reset Suite
-              </button>
-              <button type="button" class="primary-btn" id="save-custom-suite-btn" onclick="saveCustomTestSuite()" style="display: inline-flex; align-items: center; gap: 0.45rem;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="vertical-align: middle;">
-                  <path d="M12 3L2 8.5L12 14L22 8.5L12 3ZM2 10.5V16.5L12 22V16L4 11.6V10.5H2ZM22 10.5H20V11.6L12 16V22L22 16.5V10.5Z" fill="currentColor"/>
-                </svg>
-                <span>Save Custom Test Suite</span>
-              </button>
+              <div class="report-summary-grid" id="eval-report-summary"></div>
+
+              <div class="skill-comparison-panel" id="skill-comparison-panel" style="display: none;"></div>
+
+              <div class="report-table-wrapper">
+                <table class="report-table" id="eval-report-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Test</th>
+                      <th>Type</th>
+                      <th>Result</th>
+                      <th>System 1 (Decision 1)</th>
+                      <th>System 2 Critics</th>
+                      <th>Harbor Tasks</th>
+                      <th>Time (wall)</th>
+                      <th>Input Tok</th>
+                      <th>Output Tok</th>
+                      <th>System 1 Tok / Cost</th>
+                      <th>Critic Tok</th>
+                      <th>MIQ Cost</th>
+                      <th>Total Cost</th>
+                    </tr>
+                  </thead>
+                  <tbody id="eval-report-tbody"></tbody>
+                  <tfoot id="eval-report-tfoot"></tfoot>
+                </table>
+              </div>
+              <p class="report-footnote">MIQ cost = candidate model token spend; System 1 = Gemini Decision 1 (Vertex AI) deterministic baseline grading tokens &amp; cost; Total cost adds System 1 and the System 2 actor-critic panel. Mock runs simulate token usage with zero real GCP spend.</p>
+            </section>
+
+            <!-- Detailed Results & Gemini Decision 1 Breakdown -->
+            <section class="studio-section results-container" id="results-container" style="display: none;">
+              <div class="results-header">
+                <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+                  <span class="badge" id="eval-status-badge">PASSED</span>
+                  <h3 id="eval-result-title">Assessment Results</h3>
+                </div>
+                <div class="score-pill">
+                  Composite Score: <strong id="composite-score-text">0.0% (0.0 / 5.0)</strong>
+                </div>
+              </div>
+
+              <!-- System 1 (Gemini Decision 1) Rubric Breakdown Panel -->
+              <div class="system1-results-panel" id="system1-results-panel" style="display: none;"></div>
+
+              <!-- Multi-Test Suite Breakdown -->
+              <div class="suite-tests-breakdown" id="suite-tests-breakdown" style="display: none;">
+                <h4>Suite Test Breakdown</h4>
+                <div id="suite-tests-breakdown-list"></div>
+              </div>
+
+              <!-- System 2 Critic Evaluations Grid -->
+              <div class="critics-grid" id="critics-grid">
+                <div class="critic-card">
+                  <h4>Architectural Coherence (System 2 Critic)</h4>
+                  <div class="critic-score" id="critic-score-qwen">-</div>
+                  <p class="critic-rationale" id="critic-rationale-qwen">-</p>
+                </div>
+                <div class="critic-card">
+                  <h4>Execution Correctness &amp; Rigor (System 2 Critic)</h4>
+                  <div class="critic-score" id="critic-score-minimax">-</div>
+                  <p class="critic-rationale" id="critic-rationale-minimax">-</p>
+                </div>
+                <div class="critic-card">
+                  <h4>GCP Platform Grounding (System 2 Critic)</h4>
+                  <div class="critic-score" id="critic-score-kimi">-</div>
+                  <p class="critic-rationale" id="critic-rationale-kimi">-</p>
+                </div>
+              </div>
+
+              <!-- Generated Output -->
+              <div class="code-view-container">
+                <div class="code-header">
+                  <span class="code-title">Generated Completion Output</span>
+                  <button type="button" class="copy-btn" onclick="copyOutputText()">Copy Output</button>
+                </div>
+                <pre class="code-block" id="candidate-output-code"><code>// Model output will be shown here...</code></pre>
+              </div>
+            </section>
+
+            <!-- Repository Inserter Section -->
+            <section class="studio-section" id="repo-export-section" style="display: none;">
+              <div class="section-header">
+                <div class="section-header-left">
+                  <div class="step-badge" aria-hidden="true">Git</div>
+                  <div>
+                    <h2>Insert Result into Existing Repository</h2>
+                    <p class="section-desc">Deliver the verified outcome (Agent Skill, GCP Workflow, or Translated Codebase) directly into your Git repository.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="export-box">
+                <div class="export-type-banner" id="export-type-banner">
+                  <span class="export-icon" id="export-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                      <path d="M12 3L2 8.5L12 14L22 8.5L12 3ZM2 10.5V16.5L12 22V16L4 11.6V10.5H2ZM22 10.5H20V11.6L12 16V22L22 16.5V10.5Z" fill="#1a73e8"/>
+                    </svg>
+                  </span>
+                  <div>
+                    <h4 id="export-title">Artifact: Agent Skill Package</h4>
+                    <p id="export-subtitle">Includes Skill.md, executable entrypoint, and automated regression test suite.</p>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="input-group flex-2">
+                    <label for="repo-address-input">Git Repository Address (Local Directory Path or Remote URL)</label>
+                    <input type="text" id="repo-address-input" placeholder="/Users/username/my-project or https://github.com/my-org/my-repo.git">
+                  </div>
+                  <div class="input-group flex-1">
+                    <label for="repo-branch-input">Target Branch</label>
+                    <input type="text" id="repo-branch-input" value="main">
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="input-group flex-2">
+                    <label for="repo-subpath-input">Target Directory inside Repository</label>
+                    <input type="text" id="repo-subpath-input" placeholder="e.g. skills/my-skill or workflows/deploy">
+                  </div>
+                  <div class="input-group flex-1 action-cell">
+                    <button type="button" class="primary-btn export-btn" id="insert-repo-btn" onclick="exportToRepository()">
+                      <span>+ Insert into Repository</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="export-alert" id="export-alert" style="display: none;">
+                  <div class="alert-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                      <path d="M9 16.2L4.8 12L3.4 13.4L9 19L21 7L19.6 5.6L9 16.2Z" fill="#ffffff"/>
+                    </svg>
+                  </div>
+                  <div class="alert-body">
+                    <h4 id="export-alert-title">Successfully Inserted into Repository!</h4>
+                    <p id="export-alert-msg"></p>
+                    <div class="commit-info">
+                      <span>Commit: <code id="export-commit-hash"></code></span>
+                      <span>Branch: <code id="export-branch-name"></code></span>
+                    </div>
+                    <ul class="inserted-files-list" id="export-files-list"></ul>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <div class="tab-panel-footer">
+              <button type="button" class="secondary-btn tab-nav-prev" data-nav="prev" onclick="navigateStudioTabDelta(-1)">← Previous: Run &amp; Telemetry</button>
+              <span class="tab-footer-progress">Step 7 of 7 • Results &amp; Export</span>
+              <button type="button" class="secondary-btn tab-nav-next" data-nav="next" disabled aria-label="Final step">Final Step</button>
             </div>
           </div>
-        </div>
 
-        <!-- Generated / Active Suite Preview Card -->
-        <div class="suite-preview-card" id="suite-preview-card" style="display: none;">
-          <div class="preview-header">
-            <div>
-              <span class="badge badge-recommended" id="preview-pillar-badge">Skill Creation</span>
-              <span class="badge badge-coding" id="preview-difficulty-badge">Medium</span>
-              <h3 id="preview-title" style="margin-top: 0.35rem; font-size: 1.05rem;">Synthesized Scenario Specification</h3>
-            </div>
-            <span class="argon-tag" id="preview-origin-tag">Synthesized by Argon-Engine</span>
+        </div> <!-- .gcp-tab-panels-stage -->
+
+        <!-- Footer with Powered by Harbor & Gemini Decision 1 (Vertex AI) -->
+        <footer class="app-footer">
+          <div>
+            <span>DevBench Evaluation Studio • Google Cloud Platform &amp; Vertex AI Model Garden</span>
           </div>
-          <p id="preview-summary" class="preview-summary"></p>
-
-          <div class="preview-details-grid">
-            <div class="detail-box">
-              <h4>Primary Target Metrics</h4>
-              <ul id="preview-metrics-list"></ul>
-            </div>
-            <div class="detail-box">
-              <h4>Deterministic Assertions</h4>
-              <ul id="preview-assertions-list"></ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Step 6: Execution & Real-Time Telemetry -->
-      <section class="studio-section" id="section-run-eval">
-        <div class="section-header">
-          <div class="section-header-left">
-            <div class="step-badge">6</div>
-            <div>
-              <h2>Run Assessment &amp; Live Telemetry</h2>
-              <p class="section-desc">Execute the selected Frontier Model and Agent Harness against your Test Suite inside Harbor sandboxes with internal Google default permissions.</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="execution-toolbar">
-          <div class="mode-toggle-group">
-            <span class="label" style="font-weight: 600; color: var(--text-primary);">Execution Mode:</span>
-            <label class="radio-label">
-              <input type="radio" name="exec-mode" value="mock" checked>
-              <span>Hermetic Sandbox (Mock - Zero Spend)</span>
-            </label>
-            <label class="radio-label">
-              <input type="radio" name="exec-mode" value="live">
-              <span>Live GCP Agent Platform (ADC)</span>
-            </label>
-          </div>
-
-          <button class="primary-btn run-btn" id="run-eval-btn" onclick="startEvaluation()" style="display: inline-flex; align-items: center; gap: 0.45rem;">
-            <span class="btn-icon">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="vertical-align: middle;">
-                <path d="M8 5V19L19 12L8 5Z" fill="currentColor"/>
+          <div class="powered-by-bar" id="powered-by-footer">
+            <span class="powered-by-label">Powered by</span>
+            <span class="powered-brand-chip">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.8"/>
+                <path d="M12 5V19M8 9H16M7 14C7 16.8 9.2 19 12 19C14.8 19 17 16.8 17 14" stroke="#1a73e8" stroke-width="2" stroke-linecap="round"/>
               </svg>
+              <span>Harbor</span>
             </span>
-            <span>Run Assessment</span>
-          </button>
-        </div>
-
-        <!-- Live Telemetry Dashboard -->
-        <div class="telemetry-dashboard" id="telemetry-dashboard">
-          <!-- Time Metrics Card -->
-          <div class="telemetry-card">
-            <div class="card-title">
-              <span style="display: inline-flex; align-items: center; gap: 0.35rem;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align: middle;">
-                  <path d="M15 1H9V3H15V1ZM11 14H13V8H11V14ZM19.03 7.39L20.45 5.97C20 5.46 19.55 4.98 19.04 4.56L17.62 5.98C16.07 4.74 14.12 4 12 4C7.03 4 3 8.03 3 13C3 17.97 7.02 22 12 22C16.98 22 21 17.97 21 13C21 10.88 20.26 8.93 19.03 7.39ZM12 20C8.13 20 5 16.87 5 13C5 9.13 8.13 6 12 6C15.87 6 19 9.13 19 13C19 16.87 15.87 20 12 20Z" fill="#1a73e8"/>
-                </svg>
-                <span>Execution Timers</span>
-              </span>
-              <span class="badge" id="timer-status-badge">Idle</span>
-            </div>
-            <div class="main-metric" id="metric-duration">0.00 <span class="metric-unit">s</span></div>
-            <div class="phases-breakdown">
-              <div class="phase-bar-item">
-                <div class="phase-label"><span>Candidate Generation</span><span id="timing-candidate-ms">0 ms</span></div>
-                <div class="progress-bar"><div class="bar-fill fill-cyan" id="bar-candidate" style="width: 0%"></div></div>
-              </div>
-              <div class="phase-bar-item">
-                <div class="phase-label"><span>Harbor / Sandbox Lifecycle</span><span id="timing-sandbox-ms">0 ms</span></div>
-                <div class="progress-bar"><div class="bar-fill fill-green" id="bar-sandbox" style="width: 0%"></div></div>
-              </div>
-              <div class="phase-bar-item">
-                <div class="phase-label"><span>Jev &amp; Actor-Critic Panel</span><span id="timing-critic-ms">0 ms</span></div>
-                <div class="progress-bar"><div class="bar-fill fill-purple" id="bar-critic" style="width: 0%"></div></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Token Cost Metrics Card -->
-          <div class="telemetry-card">
-            <div class="card-title">
-              <span style="display: inline-flex; align-items: center; gap: 0.35rem;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align: middle;">
-                  <circle cx="12" cy="12" r="9" stroke="#f9ab00" stroke-width="1.8" fill="#fef7e0"/>
-                  <path d="M12 7V17M9.5 9.5C9.5 8.4 10.6 7.5 12 7.5C13.4 7.5 14.5 8.4 14.5 9.5C14.5 11 12 11.5 12 12.5C12 13.5 13.4 14.5 14.5 14.5M9.5 14.5C10.6 14.5 12 13.6 12 12.5" stroke="#b06000" stroke-width="1.6" stroke-linecap="round"/>
-                </svg>
-                <span>Token Usage &amp; Cost</span>
-              </span>
-              <span class="badge badge-cost" id="cost-badge">USD</span>
-            </div>
-            <div class="main-metric cost-metric" id="metric-cost">$0.00000 <span class="metric-unit">USD</span></div>
-            <div class="token-stats-grid">
-              <div class="stat-item">
-                <span class="stat-label">Candidate Input</span>
-                <span class="stat-value" id="stat-input-tokens">0</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-label">Candidate Output</span>
-                <span class="stat-value" id="stat-output-tokens">0</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-label">Critic Panel Tokens</span>
-                <span class="stat-value" id="stat-critic-tokens">0</span>
-              </div>
-              <div class="stat-item highlight">
-                <span class="stat-label">Total Consumed</span>
-                <span class="stat-value" id="stat-total-tokens">0</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Evaluation Results Breakdown Card -->
-        <div class="results-container" id="results-container" style="display: none;">
-          <div class="results-header">
-            <div style="display: flex; align-items: center; gap: 0.65rem;">
-              <span class="badge" id="eval-status-badge">PASSED</span>
-              <h3 id="eval-result-title">Assessment Results</h3>
-            </div>
-            <div class="score-pill">
-              Composite Score: <strong id="composite-score-text">0.0% (0.0 / 5.0)</strong>
-            </div>
-          </div>
-
-          <!-- Multi-Test Suite Breakdown -->
-          <div class="suite-tests-breakdown" id="suite-tests-breakdown" style="display: none;">
-            <h4>Suite Test Breakdown</h4>
-            <div id="suite-tests-breakdown-list"></div>
-          </div>
-
-          <!-- Critic Evaluations Grid -->
-          <div class="critics-grid" id="critics-grid">
-            <div class="critic-card">
-              <h4>Architectural Coherence (Cross-Model Critic)</h4>
-              <div class="critic-score" id="critic-score-qwen">-</div>
-              <p class="critic-rationale" id="critic-rationale-qwen">-</p>
-            </div>
-            <div class="critic-card">
-              <h4>Execution Correctness &amp; Rigor (Cross-Model Critic)</h4>
-              <div class="critic-score" id="critic-score-minimax">-</div>
-              <p class="critic-rationale" id="critic-rationale-minimax">-</p>
-            </div>
-            <div class="critic-card">
-              <h4>GCP Platform Grounding (Cross-Model Critic)</h4>
-              <div class="critic-score" id="critic-score-kimi">-</div>
-              <p class="critic-rationale" id="critic-rationale-kimi">-</p>
-            </div>
-          </div>
-
-          <!-- Code Output Tabs -->
-          <div class="code-view-container">
-            <div class="code-header">
-              <span class="code-title">Generated Completion Output</span>
-              <button class="copy-btn" onclick="copyOutputText()">Copy Output</button>
-            </div>
-            <pre class="code-block" id="candidate-output-code"><code>// Model output will be shown here...</code></pre>
-          </div>
-        </div>
-      </section>
-
-      <!-- Step 7: Insert Test Result into Git Repository -->
-      <section class="studio-section" id="repo-export-section" style="display: none;">
-        <div class="section-header">
-          <div class="section-header-left">
-            <div class="step-badge">7</div>
-            <div>
-              <h2>Insert Result into Existing Repository</h2>
-              <p class="section-desc">Deliver the verified outcome (an Agent Skill, a GCP Workflow, or a Translated Codebase) directly into your Git repository.</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="export-box">
-          <div class="export-type-banner" id="export-type-banner">
-            <span class="export-icon" id="export-icon" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                <path d="M12 3L2 8.5L12 14L22 8.5L12 3ZM2 10.5V16.5L12 22V16L4 11.6V10.5H2ZM22 10.5H20V11.6L12 16V22L22 16.5V10.5Z" fill="#1a73e8"/>
+            <span class="powered-brand-chip decision1-chip">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 2C12 7.52 16.48 12 22 12C16.48 12 12 16.48 12 22C12 16.48 7.52 12 2 12C7.52 12 12 7.52 12 2Z" fill="#1a73e8"/>
               </svg>
+              <span>Gemini Decision 1 (Vertex AI)</span>
             </span>
-            <div>
-              <h4 id="export-title">Artifact: Agent Skill Package</h4>
-              <p id="export-subtitle">Includes Skill.md, executable entrypoint, and automated regression test suite.</p>
-            </div>
           </div>
-
-          <div class="form-row">
-            <div class="input-group flex-2">
-              <label for="repo-address-input">Git Repository Address (Local Directory Path or Remote URL)</label>
-              <input type="text" id="repo-address-input" placeholder="/Users/username/my-project or https://github.com/my-org/my-repo.git">
-            </div>
-            <div class="input-group flex-1">
-              <label for="repo-branch-input">Target Branch</label>
-              <input type="text" id="repo-branch-input" value="main">
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="input-group flex-2">
-              <label for="repo-subpath-input">Target Directory inside Repository</label>
-              <input type="text" id="repo-subpath-input" placeholder="e.g. skills/my-skill or workflows/deploy">
-            </div>
-            <div class="input-group flex-1 action-cell">
-              <button class="primary-btn export-btn" id="insert-repo-btn" onclick="exportToRepository()" style="display: inline-flex; align-items: center; gap: 0.45rem;">
-                <span class="btn-icon">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="vertical-align: middle;">
-                    <path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z" fill="currentColor"/>
-                  </svg>
-                </span>
-                <span>Insert into Repository</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Export Confirmation Alert -->
-          <div class="export-alert" id="export-alert" style="display: none;">
-            <div class="alert-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M9 16.2L4.8 12L3.4 13.4L9 19L21 7L19.6 5.6L9 16.2Z" fill="#ffffff"/>
-              </svg>
-            </div>
-            <div class="alert-body">
-              <h4 id="export-alert-title">Successfully Inserted into Repository!</h4>
-              <p id="export-alert-msg"></p>
-              <div class="commit-info">
-                <span>Commit: <code id="export-commit-hash"></code></span>
-                <span>Branch: <code id="export-branch-name"></code></span>
-              </div>
-              <ul class="inserted-files-list" id="export-files-list"></ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Evaluation Report: result metrics, token cost and time per test (always the last section) -->
-      <section class="studio-section eval-report-section" id="eval-report-section" style="display: none;">
-        <div class="section-header">
-          <div class="section-header-left">
-            <div class="step-badge" aria-label="Evaluation Report">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align: middle;">
-                <path d="M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM9 17H7V10H9V17ZM13 17H11V7H13V17ZM17 17H15V13H17V17Z" fill="currentColor"/>
-              </svg>
-            </div>
-            <div>
-              <h2>Evaluation Report</h2>
-              <p class="section-desc" id="eval-report-subtitle">Result metrics, token usage, cost and time for every test in the suite.</p>
-            </div>
-          </div>
-          <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
-            <span class="badge" id="eval-report-status-badge">RUNNING</span>
-            <button type="button" class="secondary-btn" onclick="downloadReportJson()" style="display: inline-flex; align-items: center; gap: 0.35rem;">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" fill="currentColor"/></svg>
-              <span>JSON</span>
-            </button>
-            <button type="button" class="secondary-btn" onclick="downloadReportCsv()" style="display: inline-flex; align-items: center; gap: 0.35rem;">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" fill="currentColor"/></svg>
-              <span>CSV</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="report-warnings" id="eval-report-warnings" style="display: none;"></div>
-
-        <div class="report-summary-grid" id="eval-report-summary"></div>
-
-        <!-- Skill Impact & Environment Comparison Panel (populated when skills or A/B comparison active) -->
-        <div class="skill-comparison-panel" id="skill-comparison-panel" style="display: none;"></div>
-
-        <div class="report-table-wrapper">
-          <table class="report-table" id="eval-report-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Test</th>
-                <th>Type</th>
-                <th>Result</th>
-                <th>Score (Jev / Critics)</th>
-                <th>Harbor Tasks</th>
-                <th>Time (wall)</th>
-                <th>Input Tok</th>
-                <th>Output Tok</th>
-                <th>Critic Tok</th>
-                <th>MIQ Cost</th>
-                <th>Total Cost</th>
-              </tr>
-            </thead>
-            <tbody id="eval-report-tbody"></tbody>
-            <tfoot id="eval-report-tfoot"></tfoot>
-          </table>
-        </div>
-        <p class="report-footnote">MIQ cost = tokens consumed by the Model in Question (as reported by the harness/Agent Platform, or estimated from list prices); Total cost adds the actor-critic panel. Mock runs use simulated tokens and zero real spend.</p>
-      </section>
-    </main>
-  </div> <!-- .studio-layout -->
-
-    <!-- Footer with Powered by Harbor & Jev Logos -->
-    <footer class="app-footer">
-      <div>
-        <span>DevBench Frontier Model Evaluation Framework • Google Cloud Platform &amp; Agent Platform Model Garden</span>
-      </div>
-      <div class="powered-by-bar" id="powered-by-footer">
-        <span class="powered-by-label">Powered by:</span>
-        <span class="powered-brand-chip">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.8"/>
-            <path d="M12 5V19M8 9H16M7 14C7 16.8 9.2 19 12 19C14.8 19 17 16.8 17 14" stroke="#1a73e8" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          <span>Harbor</span>
-        </span>
-        <span class="powered-brand-chip">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M12 2L20 6V12C20 16.8 16.5 20.8 12 22C7.5 20.8 4 16.8 4 12V6L12 2Z" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="1.8"/>
-            <path d="M8.5 12.2L11 14.7L15.8 9.5" stroke="#1e8e3e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span>Jev</span>
-        </span>
-      </div>
-    </footer>
+        </footer>
+      </main>
+    </div> <!-- .studio-layout -->
   </div>
 
-  <!-- Floating Quick Section Navigation Tab (Right Dock) -->
-  <aside class="quick-nav-dock" id="quick-nav-dock" aria-label="Page Section Quick Navigation">
-    <div class="quick-nav-header" id="quick-nav-toggle-btn" onclick="toggleQuickNavDock()" title="Collapse / Expand Quick Navigation">
-      <span class="quick-nav-header-left">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align: middle;">
-          <path d="M12 2L4.5 20.29L5.21 21L12 18L18.79 21L19.5 20.29L12 2Z" fill="#1a73e8"/>
-        </svg>
-        <span class="quick-nav-title">Quick Jump</span>
-      </span>
-      <span class="quick-nav-arrow" id="quick-nav-arrow" aria-hidden="true">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M8.59 16.59L13.17 12L8.59 7.41L10 6L16 12L10 18L8.59 16.59Z" fill="currentColor"/></svg>
-      </span>
-    </div>
-    <div class="quick-nav-links" id="quick-nav-links">
-      <button type="button" class="quick-nav-item" onclick="quickNavigateTo('gcp-config-panel')" data-target="gcp-config-panel" title="Step 0: GCP Project & Model Discovery">
-        <span class="nav-step-dot dot-0">0</span>
-        <span class="nav-label">Project Setup</span>
-      </button>
-      <button type="button" class="quick-nav-item active" onclick="quickNavigateTo('section-select-models')" data-target="section-select-models" title="Step 1: Select Model in Question (MIQ)">
-        <span class="nav-step-dot dot-1">1</span>
-        <span class="nav-label">Choose MIQ</span>
-      </button>
-      <button type="button" class="quick-nav-item" onclick="quickNavigateTo('section-select-harness')" data-target="section-select-harness" title="Step 2: Agent Harness & Sandboxes">
-        <span class="nav-step-dot dot-2">2</span>
-        <span class="nav-label">Agent Harness</span>
-      </button>
-      <button type="button" class="quick-nav-item" onclick="quickNavigateTo('section-attach-skills')" data-target="section-attach-skills" title="Step 3 (Optional): Attach Custom Skills to Evaluated Model">
-        <span class="nav-step-dot dot-3">3</span>
-        <span class="nav-label">Add Skills</span>
-      </button>
-      <button type="button" class="quick-nav-item" onclick="quickNavigateTo('section-select-critic')" data-target="section-select-critic" title="Step 4: Select Critic Model">
-        <span class="nav-step-dot dot-4">4</span>
-        <span class="nav-label">Critic Model</span>
-      </button>
-      <button type="button" class="quick-nav-item" onclick="quickNavigateTo('section-use-case-suite')" data-target="section-use-case-suite" title="Step 5: Define Use Case & Build Suite">
-        <span class="nav-step-dot dot-5">5</span>
-        <span class="nav-label">Define Use Case</span>
-      </button>
-      <button type="button" class="quick-nav-item" onclick="quickNavigateTo('section-run-eval')" data-target="section-run-eval" title="Step 6: Run Assessment & Telemetry">
-        <span class="nav-step-dot dot-6">6</span>
-        <span class="nav-label">Run Assessment</span>
-      </button>
-      <button type="button" class="quick-nav-item" onclick="quickNavigateTo('eval-report-section')" data-target="eval-report-section" title="Evaluation Report & Token Spend">
-        <span class="nav-step-dot dot-report">
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14H7v-2h5v2zm5-4H7v-2h10v2zm0-4H7V7h10v2z" fill="currentColor"/></svg>
-        </span>
-        <span class="nav-label">Report &amp; Metrics</span>
-      </button>
-      <div class="quick-nav-divider"></div>
-      <button type="button" class="quick-nav-item nav-top-btn" onclick="quickNavigateToTop()" title="Scroll to Top of Page">
-        <span class="nav-step-dot dot-top">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z" fill="currentColor"/></svg>
-        </span>
-        <span class="nav-label">Top of Page</span>
-      </button>
-    </div>
-  </aside>
-
-  <!-- Dedicated Pop-up Modal for GCP Agent Platform Model Access & Enablement Errors -->
+  <!-- Dedicated Pop-up Modal for GCP Vertex AI Model Access & Enablement Errors -->
   <div id="model-access-modal" class="modal-overlay" style="display: none;" onclick="handleModalBackdropClick(event)">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-access-title">
       <div class="modal-header modal-header-error">
         <div class="modal-title-row">
-          <div class="modal-icon-badge">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <div class="modal-icon-badge" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
               <path d="M12 2L1 21H23L12 2Z" fill="#fce8e6" stroke="#d93025" stroke-width="2" stroke-linejoin="round"/>
               <path d="M12 9V14M12 17H12.01" stroke="#d93025" stroke-width="2.2" stroke-linecap="round"/>
             </svg>
           </div>
           <div>
-            <h3 class="modal-title" id="modal-access-title">Agent Platform Model Access Required</h3>
+            <h3 class="modal-title" id="modal-access-title">Vertex AI Model Access Required</h3>
             <p class="modal-subtitle-text">This model is not enabled or accessible in the linked Google Cloud project.</p>
           </div>
         </div>
@@ -1404,7 +1620,7 @@
             <span class="meta-value font-mono" id="modal-project-id">devbench-eval-sandbox</span>
           </div>
           <div class="modal-meta-item">
-            <span class="meta-label">Agent Platform Region</span>
+            <span class="meta-label">Vertex AI Region</span>
             <span class="meta-value font-mono" id="modal-location">us-east5</span>
           </div>
           <div class="modal-meta-item">
@@ -1415,10 +1631,10 @@
 
         <div class="modal-error-box">
           <div class="modal-error-box-header">
-            <span>Agent Platform Error Message:</span>
+            <span>Vertex AI Error Message:</span>
           </div>
           <div class="modal-error-text font-mono" id="modal-error-text">
-            Agent Platform Model Garden model 'publishers/anthropic/models/claude-sonnet-4-5@20250514' has not been enabled for project or agreements have not been accepted.
+            Model has not been enabled for project or agreements have not been accepted.
           </div>
         </div>
 
@@ -1427,33 +1643,32 @@
           <ol class="modal-steps-list">
             <li>
               <strong>1. Authenticate Application Default Credentials (ADC)</strong>
-              <p>devbench prompts models via direct REST/curl requests. Ensure your local environment has authenticated ADC so the CLI can call <code>gcloud auth application-default print-access-token</code>:</p>
+              <p>Ensure your local environment has authenticated ADC so DevBench can obtain tokens via <code>gcloud auth application-default print-access-token</code>:</p>
               <div class="modal-command-box">
                 <code id="modal-adc-cmd">gcloud auth application-default login</code>
                 <button type="button" class="btn-copy-small" onclick="copyModalAdcCommand(this)">Copy</button>
               </div>
             </li>
             <li>
-              <strong>2. Enable the Model in Agent Platform Model Garden</strong>
-              <p>Partner models (Anthropic, Mistral, Meta) require enabling agreements in your GCP project console before they can be called:</p>
+              <strong>2. Enable the Model in Vertex AI Model Garden</strong>
+              <p>Partner models (Anthropic, Mistral, Meta) require enabling agreements in your GCP project console:</p>
               <div class="modal-link-row">
                 <a id="modal-model-garden-link" href="https://console.cloud.google.com/vertex-ai/model-garden" target="_blank" rel="noopener noreferrer" class="primary-btn modal-action-btn">
-                  <span>Open Agent Platform Model Garden &nearr;</span>
+                  <span>Open Vertex AI Model Garden &nearr;</span>
                 </a>
               </div>
             </li>
             <li>
               <strong>3. Verify IAM Permissions</strong>
-              <p>Make sure your GCP user or service account has the <code>roles/aiplatform.user</code> (Agent Platform User) role on the project.</p>
+              <p>Ensure your GCP user or service account has <code>roles/aiplatform.user</code> on the project.</p>
             </li>
           </ol>
         </div>
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn-secondary" onclick="closeModelAccessModal()">Dismiss</button>
-        <button type="button" class="primary-btn" id="modal-reverify-btn" onclick="retryModelVerificationFromModal()" style="display: inline-flex; align-items: center; gap: 0.4rem;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor"/></svg>
+        <button type="button" class="secondary-btn" onclick="closeModelAccessModal()">Dismiss</button>
+        <button type="button" class="primary-btn" id="modal-reverify-btn" onclick="retryModelVerificationFromModal()">
           <span>Re-Verify Model Access</span>
         </button>
       </div>
