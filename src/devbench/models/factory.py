@@ -480,6 +480,13 @@ def get_model_client(
 
     cfg = dict(registry[alias])
     is_runtime = bool(cfg.pop("_runtime", False))
+    # The System 1 baseline critic (Gemini Decision 1) is registered with role "critic", but it is a
+    # Gemini publisher model connected exactly like the assessed MIQ. System 2 routing variables
+    # (CRITIC_PROJECT_ID / CRITIC_LOCATION) and the Claude partner region (VERTEX_LOCATION_ANTHROPIC)
+    # must never re-route it; only its dedicated SYSTEM1_* overrides and the MIQ's ACTOR_* variables apply.
+    is_system1 = alias == SYSTEM1_CRITIC_ALIAS or cfg.get("system") == "system1"
+    is_system2_critic = not is_system1 and (cfg.get("provider") == "vertex_anthropic" or cfg.get("role") == "critic")
+    is_candidate = not is_system1 and cfg.get("role") == "candidate"
     # Display/metadata-only registry keys are not provider constructor arguments.
     cfg.pop("display_name", None)
     cfg.pop("system", None)
@@ -493,11 +500,23 @@ def get_model_client(
                 cfg["model_name"] = env_model
                 break
 
+    if is_system1:
+        role_project = (
+            os.environ.get("SYSTEM1_PROJECT_ID")
+            or os.environ.get("ACTOR_PROJECT_ID")
+            or os.environ.get("CANDIDATE_PROJECT_ID")
+        )
+    elif is_system2_critic:
+        role_project = os.environ.get("CRITIC_PROJECT_ID")
+    elif is_candidate:
+        role_project = os.environ.get("ACTOR_PROJECT_ID") or os.environ.get("CANDIDATE_PROJECT_ID")
+    else:
+        role_project = None
+
     env_project = (
         project_id
         or overrides.get("project_id")
-        or (os.environ.get("CRITIC_PROJECT_ID") if cfg.get("provider") == "vertex_anthropic" or cfg.get("role") == "critic" else None)
-        or (os.environ.get("ACTOR_PROJECT_ID") or os.environ.get("CANDIDATE_PROJECT_ID") if cfg.get("role") == "candidate" else None)
+        or role_project
         or os.environ.get("GOOGLE_CLOUD_PROJECT")
         or os.environ.get("VERTEX_PROJECT_ID")
         or os.environ.get("GCP_PROJECT")
@@ -508,9 +527,15 @@ def get_model_client(
         cfg["project_id"] = env_project
 
     role_location = None
-    if cfg.get("provider") == "vertex_anthropic" or cfg.get("role") == "critic":
+    if is_system1:
+        role_location = (
+            os.environ.get("SYSTEM1_LOCATION")
+            or os.environ.get("ACTOR_LOCATION")
+            or os.environ.get("CANDIDATE_LOCATION")
+        )
+    elif is_system2_critic:
         role_location = os.environ.get("CRITIC_LOCATION") or os.environ.get("VERTEX_LOCATION_ANTHROPIC")
-    elif cfg.get("role") == "candidate":
+    elif is_candidate:
         role_location = os.environ.get("ACTOR_LOCATION") or os.environ.get("CANDIDATE_LOCATION")
 
     if is_runtime and cfg.get("location") and not location:

@@ -37,7 +37,7 @@ import os
 import re
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -114,6 +114,26 @@ def resolve_system1_model_name(default: str = SYSTEM1_CRITIC_ALIAS) -> str:
         or os.environ.get("SYSTEM1_CRITIC_MODEL")
         or default
     ).strip()
+
+
+#: Dedicated operator overrides that serve System 1 from another project / region (see .env.example).
+SYSTEM1_PROJECT_ENV_VAR: str = "SYSTEM1_PROJECT_ID"
+SYSTEM1_LOCATION_ENV_VAR: str = "SYSTEM1_LOCATION"
+
+
+def resolve_system1_connection(
+    project_id: Optional[str] = None, location: Optional[str] = None
+) -> Tuple[Optional[str], Optional[str]]:
+    """Resolve the GCP project / location Gemini Decision 1 is served from.
+
+    By default System 1 inherits the connection of the assessed model (MIQ), passed in as
+    ``project_id`` / ``location``. The documented ``SYSTEM1_PROJECT_ID`` / ``SYSTEM1_LOCATION``
+    overrides exist precisely to divert System 1 away from that inherited connection, so when set
+    they take precedence; each one is applied independently.
+    """
+    env_project = (os.environ.get(SYSTEM1_PROJECT_ENV_VAR) or "").strip()
+    env_location = (os.environ.get(SYSTEM1_LOCATION_ENV_VAR) or "").strip()
+    return (env_project or project_id or None, env_location or location or None)
 
 
 def system1_critic_descriptor() -> Dict[str, Any]:
@@ -291,6 +311,24 @@ class System1Telemetry(BaseModel):
         return self
 
 
+#: Leading numeric token of a string-encoded rubric score ("4", "4/5", "4.0", "Score: 2", "15").
+_SCORE_NUMBER_RE = re.compile(r"[-+]?\d+(?:\.\d+)?")
+
+#: String encodings of a passing check verdict; any other string (e.g. "false", "FAIL", "no", "0") fails.
+_PASS_TOKENS = frozenset({"true", "t", "yes", "y", "1", "pass", "passed", "ok", "success", "succeeded"})
+
+
+def _coerce_passed(value: Any) -> bool:
+    """Interpret an LLM-emitted check verdict without letting truthy *strings* flip a failure to pass."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        return value.strip().lower() in _PASS_TOKENS
+    return False
+
+
 class Decision1Verdict(BaseModel):
     """Raw structured verdict requested from Gemini Decision 1 (strict JSON)."""
 
@@ -304,10 +342,12 @@ class Decision1Verdict(BaseModel):
     @classmethod
     def _coerce_score(cls, v: Any) -> int:
         if isinstance(v, str):
-            m = re.search(r"[1-5]", v)
+            # Parse the whole leading number ("3", "4/5", "4.0", "Score: 2") and let the 1..5 range
+            # constraint reject out-of-range values such as "15" instead of silently picking a digit.
+            m = _SCORE_NUMBER_RE.search(v)
             if not m:
-                raise ValueError(f"rubric_score must contain a digit 1-5, got {v!r}")
-            return int(m.group(0))
+                raise ValueError(f"rubric_score must be a number in 1-5, got {v!r}")
+            return int(round(float(m.group(0))))
         if isinstance(v, float):
             return int(round(v))
         return v
@@ -320,10 +360,11 @@ class Decision1Verdict(BaseModel):
         out: List[Dict[str, Any]] = []
         for item in v if isinstance(v, list) else [v]:
             if isinstance(item, dict):
+                verdict = item["passed"] if "passed" in item else item.get("status")
                 out.append(
                     {
                         "name": str(item.get("name") or item.get("check_name") or item.get("check") or "check"),
-                        "passed": bool(item.get("passed", item.get("status", "") in ("pass", "PASS", True))),
+                        "passed": _coerce_passed(verdict),
                         "detail": str(item.get("detail") or item.get("details") or item.get("evidence") or ""),
                     }
                 )
@@ -766,8 +807,7 @@ class Decision1Critic:
     ) -> None:
         self.mode = mode
         self.critic_alias = critic_alias or SYSTEM1_CRITIC_ALIAS
-        self.project_id = project_id or os.environ.get("SYSTEM1_PROJECT_ID") or None
-        self.location = location or os.environ.get("SYSTEM1_LOCATION") or None
+        self.project_id, self.location = resolve_system1_connection(project_id, location)
         self.use_vertex = use_vertex
         self.auth_mode = auth_mode
         self.no_cache = no_cache
@@ -863,6 +903,8 @@ class Decision1Critic:
         )
         system_instruction = build_system_instruction()
         self.last_prompt = prompt
+        # Per-call diagnostics state: never let a previous scenario's response leak into this call's error.
+        self.last_raw_response = ""
 
         model_name = str(getattr(self.client, "model_name", self.critic_alias))
         artifact_hash = compute_artifact_hash(
@@ -888,8 +930,21 @@ class Decision1Critic:
             if cached and "evaluation" in cached:
                 ev = System1Evaluation.model_validate(cached["evaluation"])
                 original = ev.telemetry.model_dump()
+                # The verdict is replayed, but the connection reported is the one serving this call
+                # (the currently linked project / region / mode), not that of the original grading call.
+                current = self._base_telemetry(artifact_hash)
                 ev.telemetry = System1Telemetry(
-                    **{**original, "input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0, "latency_ms": 0.0, "cached": True}
+                    **{
+                        **original,
+                        "project_id": current.project_id,
+                        "location": current.location,
+                        "execution_mode": current.execution_mode,
+                        "input_tokens": 0,
+                        "output_tokens": 0,
+                        "estimated_cost_usd": 0.0,
+                        "latency_ms": 0.0,
+                        "cached": True,
+                    }
                 )
                 return ev
 

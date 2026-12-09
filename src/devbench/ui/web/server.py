@@ -1294,7 +1294,7 @@ class devbenchRequestHandler(BaseHTTPRequestHandler):
 
         if path == "/api/runs":
             logger = TelemetryLogger()
-            recent_runs = logger.list_recent_runs(limit=30)
+            recent_runs = logger.list_runs(limit=30)
             with RUNS_LOCK:
                 active_list = list(ACTIVE_RUNS.values())
             self._send_json({"active_runs": active_list, "recent_runs": recent_runs})
