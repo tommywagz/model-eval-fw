@@ -426,6 +426,11 @@ def run_evaluation(
     agent_type: str = req["agent_type"]
     attached_skill_specs = list(req.get("skills") or [])
     do_compare = bool(req.get("compare_skills", False) and attached_skill_specs)
+    # A/B skill comparison: both arms must be measured under identical cache conditions. Otherwise the
+    # arm that runs first warms the System 1 CriticCache (same scenario + candidate artifact) and the
+    # second arm replays it at zero tokens, skewing the token/cost/latency deltas by execution order.
+    # Both arms are therefore evaluated fresh (no_cache) whenever a comparison is requested.
+    arm_no_cache = do_compare
     start_time = time.time()
     with runs_lock:
         active_runs[run_id] = {
@@ -498,6 +503,7 @@ def run_evaluation(
                     scenario_id=sc_item,
                     model_alias=req["model_alias"],
                     mode=req["mode"],
+                    no_cache=arm_no_cache,
                     agent_type=agent_type,
                     environment_type=req["environment_type"],
                     candidate_override=candidate_override,
@@ -517,6 +523,7 @@ def run_evaluation(
                     scenario_id=sc_item,
                     model_alias=req["model_alias"],
                     mode=req["mode"],
+                    no_cache=arm_no_cache,
                     candidate_override=candidate_override,
                     candidate_usage=candidate_usage,
                     project_id=str(req["gcp_project_id"]),

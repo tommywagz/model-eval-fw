@@ -693,6 +693,9 @@ class HarborPodmanRunner:
         suite_name = str(suite_spec["suite_name"])
         scenario_list = list(suite_spec["scenarios"])
         resolved_skills = resolve_attached_skills(skills)
+        if compare_skills and resolved_skills:
+            # A/B skill comparison: evaluate both arms fresh so neither replays the other's CriticCache entries.
+            no_cache = True
 
         t0 = time.perf_counter()
         job_results: List[Dict[str, Any]] = []
