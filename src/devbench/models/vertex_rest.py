@@ -16,6 +16,7 @@ and raises structured `VertexModelAccessError` with actionable remediation guida
 from __future__ import annotations
 
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -158,6 +159,23 @@ def build_vertex_curl_command(
     return " \\\n  ".join(curl_parts)
 
 
+# Generous by default: the response is not streamed, so a thinking model's whole answer must arrive
+# within one read timeout, and long answers routinely take more than a minute.
+DEFAULT_REQUEST_TIMEOUT_SECONDS = 600.0
+REQUEST_TIMEOUT_ENV = "DEVBENCH_REQUEST_TIMEOUT_SECONDS"
+
+
+def resolve_request_timeout(timeout: Optional[float] = None) -> float:
+    """Explicit ``timeout``, else ``$DEVBENCH_REQUEST_TIMEOUT_SECONDS``, else the default."""
+    if timeout is not None:
+        return float(timeout)
+    raw = os.environ.get(REQUEST_TIMEOUT_ENV, "").strip()
+    try:
+        return float(raw) if raw else DEFAULT_REQUEST_TIMEOUT_SECONDS
+    except ValueError:
+        return DEFAULT_REQUEST_TIMEOUT_SECONDS
+
+
 def _urlopen_with_retry(req: urllib.request.Request, timeout: float, max_attempts: int = 4) -> Dict[str, Any]:
     """POST ``req`` and return its JSON body, retrying 429/503 with backoff (honors Retry-After)."""
     for attempt in range(1, max_attempts + 1):
@@ -183,7 +201,7 @@ def execute_vertex_rest_prompt(
     publisher: Optional[str] = None,
     access_token: Optional[str] = None,
     endpoint_resource_name: Optional[str] = None,
-    timeout: float = 60.0,
+    timeout: Optional[float] = None,
 ) -> ModelResponse:
     """Prompt a Vertex AI model directly via HTTP REST using Google Cloud OAuth credentials.
 
@@ -265,7 +283,7 @@ def execute_vertex_rest_prompt(
     )
 
     try:
-        resp_body = _urlopen_with_retry(req, timeout)
+        resp_body = _urlopen_with_retry(req, resolve_request_timeout(timeout))
     except urllib.error.HTTPError as exc:
         raw_err = exc.read().decode("utf-8", errors="replace") if exc.fp else ""
         try:
@@ -290,7 +308,10 @@ def execute_vertex_rest_prompt(
         text = "".join(p.get("text", "") for p in parts)
         usage = resp_body.get("usageMetadata") or {}
         in_tok = int(usage.get("promptTokenCount", len(prompt.split())))
-        out_tok = int(usage.get("candidatesTokenCount", len(text.split())))
+        # Thinking tokens are billed as output and count against max_output_tokens.
+        out_tok = int(usage.get("candidatesTokenCount", len(text.split()))) + int(
+            usage.get("thoughtsTokenCount", 0)
+        )
         finish = str(first.get("finishReason", "STOP"))
     elif pub == "anthropic":
         content_blocks = resp_body.get("content") or []

@@ -109,8 +109,14 @@ class VertexGenAIClient(BaseModelClient):
             )
             latency = (time.perf_counter() - start) * 1000.0
             usage = getattr(resp, "usage_metadata", None)
-            in_tok = int(getattr(usage, "prompt_token_count", len(prompt.split())))
-            out_tok = int(getattr(usage, "candidates_token_count", len((resp.text or "").split())))
+            in_tok = int(getattr(usage, "prompt_token_count", None) or len(prompt.split()))
+            # Thinking tokens are billed as output and count against max_output_tokens.
+            out_tok = int(
+                getattr(usage, "candidates_token_count", None) or len((resp.text or "").split())
+            ) + int(getattr(usage, "thoughts_token_count", None) or 0)
+            candidates = getattr(resp, "candidates", None) or []
+            finish = getattr(candidates[0], "finish_reason", None) if candidates else None
+            finish_name = str(getattr(finish, "name", finish) or "STOP")
             return ModelResponse(
                 text=resp.text or "",
                 raw_response={
@@ -123,7 +129,7 @@ class VertexGenAIClient(BaseModelClient):
                 input_tokens=in_tok,
                 output_tokens=out_tok,
                 latency_ms=round(latency, 3),
-                finish_reason="STOP",
+                finish_reason=finish_name,
             )
         except ImportError:
             if use_vertex:
