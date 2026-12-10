@@ -8,6 +8,7 @@ from devbench.scenarios.runner import (
     execute_suite_run,
     get_scenario_spec,
     resolve_suite_spec,
+    scenario_task_prompt,
 )
 
 __all__ = [
@@ -18,4 +19,5 @@ __all__ = [
     "execute_suite_run",
     "get_scenario_spec",
     "resolve_suite_spec",
+    "scenario_task_prompt",
 ]

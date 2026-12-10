@@ -20,6 +20,7 @@ from devbench.scenarios.runner import (
     SCENARIO_CATALOG,
     execute_scenario_run,
     get_scenario_spec,
+    scenario_task_prompt,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -481,7 +482,7 @@ def run_evaluation(
                 model_entry = req["model_entry"]
                 harness_run = run_harness_headless(
                     harness_id=agent_type,
-                    prompt=str(get_scenario_spec(sc_item)["prompt"]),
+                    prompt=scenario_task_prompt(sc_item),
                     model=model_entry,
                     project_id=str(req["gcp_project_id"]),
                     location=str(req["gcp_location"]),
