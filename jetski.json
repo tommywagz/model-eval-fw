@@ -2,26 +2,32 @@
   "autoApprove": true,
   "agents": {
     "orchestrator": {
-      "model": "gemini-3.8-flash-high",
+      "model": "gemini-pro-coordinator",
       "systemPromptFile": ".agents/instructions/orchestrator.md",
       "autoApprove": true,
       "worktree": false
     },
-    "ideator": {
-      "model": "gemini-3.8-flash-high",
-      "systemPromptFile": ".agents/instructions/ideator.md",
+    "system1": {
+      "model": "opus-5.5-high",
+      "systemPromptFile": ".agents/instructions/system1.md",
       "autoApprove": true,
       "worktree": true
     },
-    "creator": {
-      "model": "opus-5.5-high",
-      "systemPromptFile": ".agents/instructions/creator.md",
+    "frontend": {
+      "model": "gemini-4-neon-high",
+      "systemPromptFile": ".agents/instructions/frontend.md",
       "autoApprove": true,
       "worktree": true
     },
     "tester": {
-      "model": "gemini-4-carbon-high",
+      "model": "fable-5.2-high",
       "systemPromptFile": ".agents/instructions/tester.md",
+      "autoApprove": true,
+      "worktree": true
+    },
+    "evaluator": {
+      "model": "opus-5.5-high",
+      "systemPromptFile": ".agents/instructions/evaluator.md",
       "autoApprove": true,
       "worktree": true
     }
