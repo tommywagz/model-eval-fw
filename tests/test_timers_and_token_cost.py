@@ -140,7 +140,7 @@ def test_test_suite_and_framework_level_time_and_token_cost_results(tmp_path: Pa
     assert suite_res["token_usage"]["total_estimated_cost_usd"] > 0.0
     assert len(suite_res["token_usage"]["per_test_tokens"]) == 4
 
-    # 3. Framework-level execution across all 3 suites (13 tests total)
+    # 3. Framework-level execution across all 4 suites (16 tests total)
     fw_res = execute_framework_run(
         model_alias="gemini-3.1-pro",
         mode="mock",
@@ -149,18 +149,18 @@ def test_test_suite_and_framework_level_time_and_token_cost_results(tmp_path: Pa
         telemetry_dir=telemetry_dir,
     )
     assert fw_res["level"] == "framework"
-    assert fw_res["suite_count"] == 3
-    assert fw_res["test_count"] == 13
-    assert fw_res["passed_count"] == 13
+    assert fw_res["suite_count"] == 4
+    assert fw_res["test_count"] == 16
+    assert fw_res["passed_count"] == 16
     assert fw_res["duration_ms"] > 0.0
     assert fw_res["timing"]["level"] == "framework"
-    assert len(fw_res["timing"]["per_suite_timings"]) == 3
-    assert len(fw_res["timing"]["per_test_timings"]) == 13
+    assert len(fw_res["timing"]["per_suite_timings"]) == 4
+    assert len(fw_res["timing"]["per_test_timings"]) == 16
     assert fw_res["token_usage"]["level"] == "framework"
     assert fw_res["token_usage"]["total_tokens"] > suite_res["token_usage"]["total_tokens"]
     assert fw_res["token_usage"]["total_estimated_cost_usd"] > suite_res["token_usage"]["total_estimated_cost_usd"]
-    assert len(fw_res["token_usage"]["per_suite_tokens"]) == 3
-    assert len(fw_res["token_usage"]["per_test_tokens"]) == 13
+    assert len(fw_res["token_usage"]["per_suite_tokens"]) == 4
+    assert len(fw_res["token_usage"]["per_test_tokens"]) == 16
 
     # 4. Verify .agents/scripts/tokens --devbench summarizes test, suite, and framework costs
     repo_root = Path(__file__).resolve().parent.parent

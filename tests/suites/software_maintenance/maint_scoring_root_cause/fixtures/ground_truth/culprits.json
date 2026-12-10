@@ -1,0 +1,7 @@
+{
+  "culprits": [
+    "src/leaderboard/scoring.py::normalize_score",
+    "src/leaderboard/store.py::record_scores"
+  ],
+  "pass_threshold_f1": 80.0
+}
