@@ -1,5 +1,13 @@
 .git
 .github
+.agents
+.agents/
+jetski.json
+jobs
+jobs/
+reports
+reports/
+.worktrees
 .env*
 .devbench
 .venv
@@ -8,6 +16,8 @@ __pycache__
 *.pyc
 .pytest_cache
 artifacts
+artifacts/
 harbor/jobs/*
+harbor/runs/*
 *.log
 .DS_Store

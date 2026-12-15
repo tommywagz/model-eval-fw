@@ -3,10 +3,27 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "devbench"
+name = "DevBench"
 version = "0.2.0"
-description = "devbench: Frontier Model Evaluation & Multi-Model Actor-Critic Verification Framework"
+description = "DevBench: Frontier Model Evaluation & Multi-Model Actor-Critic Verification Framework"
 readme = "README.md"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Thomas Wagner", email = "wagnerthomas@google.com" },
+]
+maintainers = [
+    { name = "Thomas Wagner", email = "wagnerthomas@google.com" },
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
 requires-python = ">=3.10"
 dependencies = [
     "pydantic>=2.0.0",
@@ -15,9 +32,32 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+gcp = [
+    "google-auth>=2.0.0",
+    "google-genai>=1.0.0",
+    "google-cloud-aiplatform>=1.60.0",
+]
+anthropic = [
+    "anthropic>=0.40.0",
+]
+harbor = [
+    "harbor>=0.1.0",
+]
+all = [
+    "google-auth>=2.0.0",
+    "google-genai>=1.0.0",
+    "google-cloud-aiplatform>=1.60.0",
+    "anthropic>=0.40.0",
+    "harbor>=0.1.0",
+]
 dev = [
     "pytest>=7.0.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/tommywagz/model-eval-fw"
+Repository = "https://github.com/tommywagz/model-eval-fw"
+Issues = "https://github.com/tommywagz/model-eval-fw/issues"
 
 [project.scripts]
 devbench = "devbench.cli:main"

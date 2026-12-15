@@ -1,3 +1,17 @@
+# Copyright 2026-2027 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """Gemini Decision 1 — System 1 baseline critic for devbench (served via Google Cloud Vertex AI).
 
 Gemini Decision 1 replaces the legacy deterministic *Jev* heuristic suite (Jev-Noul,
