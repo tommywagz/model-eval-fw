@@ -2,7 +2,7 @@ DevBench
 Copyright 2026-2027 Google LLC
 
 This product includes software developed by Actual Agentic Solutions LLC
-under contract for and owned by Google LLC (https://github.com/tommywagz/model-eval-fw).
+under contract for and owned by Google LLC.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -20,8 +20,8 @@ limitations under the License.
 Third-Party Software Notices
 ================================================================================
 
-This project depends on unmodified third-party open-source libraries. Full
-granular licensing details, upstream source links, and individual LICENSE files
+This source release references external libraries and remotely hosted fonts.
+Reference versions, source downloads and license copies
 are maintained in:
 
   - THIRD_PARTY_NOTICES.md

@@ -25,3 +25,9 @@ dist/
 build/
 harbor/runs/
 harbor/jobs/
+
+# Local Python environments
+.venv/
+venv/
+.env.*
+!.env.example

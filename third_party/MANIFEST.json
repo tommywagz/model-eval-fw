@@ -1,13 +1,11 @@
 {
   "project": "DevBench",
-  "repository": "https://github.com/tommywagz/model-eval-fw",
+  "repository": null,
   "license": "Apache-2.0",
   "copyright_owner": "Google LLC",
   "copyright_years": "2026-2027",
   "vendor_developer": "Actual Agentic Solutions LLC",
   "author": "Thomas Wagner <wagnerthomas@google.com>",
-  "agpl_or_banned_licenses_detected": false,
-  "frontend_css_audit": "100% custom CSS in src/devbench/ui/web/static/styles.css (no Tailwind CSS or third-party JS/CSS bundles vendored).",
   "third_party_components": [
     {
       "name": "pydantic",
@@ -21,7 +19,10 @@
       "modified_by_vendor": false,
       "modifications_repo_url": null,
       "license_file": "third_party/pydantic/LICENSE",
-      "metadata_file": "third_party/pydantic/METADATA.md"
+      "metadata_file": "third_party/pydantic/METADATA.md",
+      "source_download_url": "https://files.pythonhosted.org/packages/53/ef/fc4f868f4e2cee79f863883abffceff107875f569b848507319842d2a681/pydantic-2.13.5.tar.gz",
+      "source_sha256": "51a9c5f7b2f8e636f04c6cada605d9b6a3bf1348fdf945a3d8869b19bba0ee08",
+      "license_sha256": "a9e186f3ca16b5eef84318e7a701721351a00cb7b8ae3a4394b67b49e3529ef3"
     },
     {
       "name": "pydantic_core",
@@ -35,7 +36,10 @@
       "modified_by_vendor": false,
       "modifications_repo_url": null,
       "license_file": "third_party/pydantic-core/LICENSE",
-      "metadata_file": "third_party/pydantic-core/METADATA.md"
+      "metadata_file": "third_party/pydantic-core/METADATA.md",
+      "source_download_url": "https://files.pythonhosted.org/packages/af/f9/8a06bea35ef8daf588f707784c973a7046e0034c8d8cfb08828eeffb8b75/pydantic_core-2.46.5.tar.gz",
+      "source_sha256": "10416c15b8839ecc4ef4d0885da76da6fd0f67333a0eb8aff6d93c4b8f2910fc",
+      "license_sha256": "2afdd30d54b4d62b6f488a6bcc1546e84ec5061f13f4209c03d012348783795a"
     },
     {
       "name": "annotated-types",
@@ -49,7 +53,10 @@
       "modified_by_vendor": false,
       "modifications_repo_url": null,
       "license_file": "third_party/annotated-types/LICENSE",
-      "metadata_file": "third_party/annotated-types/METADATA.md"
+      "metadata_file": "third_party/annotated-types/METADATA.md",
+      "source_download_url": "https://files.pythonhosted.org/packages/5f/56/a8120250d128bed162cd73c76d45f6ef9991f3e068f62a8ee060afa3104a/annotated_types-0.8.0.tar.gz",
+      "source_sha256": "13b2beaad985e05e2d6407ee4c4f35590b11f8d693a258a561055cac8f64cab7",
+      "license_sha256": "fe1049884b1a0d9342901e88e07f32925d24b3121d9972b6a6805fb9824b095d"
     },
     {
       "name": "typing_extensions",
@@ -63,7 +70,10 @@
       "modified_by_vendor": false,
       "modifications_repo_url": null,
       "license_file": "third_party/typing-extensions/LICENSE",
-      "metadata_file": "third_party/typing-extensions/METADATA.md"
+      "metadata_file": "third_party/typing-extensions/METADATA.md",
+      "source_download_url": "https://files.pythonhosted.org/packages/f6/cc/6253133b5bb138fc3306cebfbda2c520f545d36b5be2c7255cc528bb45d6/typing_extensions-4.16.0.tar.gz",
+      "source_sha256": "dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5",
+      "license_sha256": "3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf"
     },
     {
       "name": "typing-inspection",
@@ -77,7 +87,10 @@
       "modified_by_vendor": false,
       "modifications_repo_url": null,
       "license_file": "third_party/typing-inspection/LICENSE",
-      "metadata_file": "third_party/typing-inspection/METADATA.md"
+      "metadata_file": "third_party/typing-inspection/METADATA.md",
+      "source_download_url": "https://files.pythonhosted.org/packages/a3/26/b09b8010994eccc3c09092e6b34058f36a460eea2d4c3e8b910c695975a0/typing_inspection-0.4.4.tar.gz",
+      "source_sha256": "547274fa6b0a561ccf549cc9524b999a578e737d015d8709d021f9d0d13bea47",
+      "license_sha256": "804b59b25f2c31bd278f9202a19ae49a3945aa2664387e2d0a128c7cacc61ec3"
     },
     {
       "name": "PyYAML",
@@ -86,12 +99,15 @@
       "category": "direct",
       "spdx_license": "MIT",
       "upstream_source_url": "https://github.com/yaml/pyyaml",
-      "package_url": "https://pypi.org/project/PyYAML/",
+      "package_url": "https://pypi.org/project/pyyaml/",
       "vendored_source": false,
       "modified_by_vendor": false,
       "modifications_repo_url": null,
       "license_file": "third_party/pyyaml/LICENSE",
-      "metadata_file": "third_party/pyyaml/METADATA.md"
+      "metadata_file": "third_party/pyyaml/METADATA.md",
+      "source_download_url": "https://files.pythonhosted.org/packages/05/8e/961c0007c59b8dd7729d542c61a4d537767a59645b82a0b521206e1e25c2/pyyaml-6.0.3.tar.gz",
+      "source_sha256": "d76623373421df22fb4cf8817020cbb7ef15c725b9d5e45f17e189bfc384190f",
+      "license_sha256": "8d3928f9dc4490fd635707cb88eb26bd764102a7282954307d3e5167a577e8a4"
     },
     {
       "name": "rich",
@@ -105,7 +121,10 @@
       "modified_by_vendor": false,
       "modifications_repo_url": null,
       "license_file": "third_party/rich/LICENSE",
-      "metadata_file": "third_party/rich/METADATA.md"
+      "metadata_file": "third_party/rich/METADATA.md",
+      "source_download_url": "https://files.pythonhosted.org/packages/c0/8f/0722ca900cc807c13a6a0c696dacf35430f72e0ec571c4275d2371fca3e9/rich-15.0.0.tar.gz",
+      "source_sha256": "edd07a4824c6b40189fb7ac9bc4c52536e9780fbbfbddf6f1e2502c31b068c36",
+      "license_sha256": "deed7c17a4318158190a3ea239cc879a5a50271cebb98ae7025f48fbe58dca15"
     },
     {
       "name": "markdown-it-py",
@@ -119,7 +138,10 @@
       "modified_by_vendor": false,
       "modifications_repo_url": null,
       "license_file": "third_party/markdown-it-py/LICENSE",
-      "metadata_file": "third_party/markdown-it-py/METADATA.md"
+      "metadata_file": "third_party/markdown-it-py/METADATA.md",
+      "source_download_url": "https://files.pythonhosted.org/packages/06/ff/7841249c247aa650a76b9ee4bbaeae59370dc8bfd2f6c01f3630c35eb134/markdown_it_py-4.2.0.tar.gz",
+      "source_sha256": "04a21681d6fbb623de53f6f364d352309d4094dd4194040a10fd51833e418d49",
+      "license_sha256": "ccf596ae3e3c354870725c31c64dc92de092f195366a6d95bb50115765c1546b"
     },
     {
       "name": "mdurl",
@@ -133,7 +155,10 @@
       "modified_by_vendor": false,
       "modifications_repo_url": null,
       "license_file": "third_party/mdurl/LICENSE",
-      "metadata_file": "third_party/mdurl/METADATA.md"
+      "metadata_file": "third_party/mdurl/METADATA.md",
+      "source_download_url": "https://files.pythonhosted.org/packages/d6/54/cfe61301667036ec958cb99bd3efefba235e65cdeb9c84d24a8293ba1d90/mdurl-0.1.2.tar.gz",
+      "source_sha256": "bb413d29f5eea38f31dd4754dd7377d4465116fb207585f97bf925588687c1ba",
+      "license_sha256": "7c605df6e28667a9603118e98274f64a49ce3eed0d26fccce9534a345e0ef955"
     },
     {
       "name": "Pygments",
@@ -142,17 +167,20 @@
       "category": "transitive (rich)",
       "spdx_license": "BSD-2-Clause",
       "upstream_source_url": "https://github.com/pygments/pygments",
-      "package_url": "https://pypi.org/project/Pygments/",
+      "package_url": "https://pypi.org/project/pygments/",
       "vendored_source": false,
       "modified_by_vendor": false,
       "modifications_repo_url": null,
       "license_file": "third_party/pygments/LICENSE",
-      "metadata_file": "third_party/pygments/METADATA.md"
+      "metadata_file": "third_party/pygments/METADATA.md",
+      "source_download_url": "https://files.pythonhosted.org/packages/49/2e/ced460408999b33da6b31b0021b0f37d329e202d4169aeb164493778f25b/pygments-2.21.0.tar.gz",
+      "source_sha256": "610ca751c9bc2492b38eb9a38a7fbc93edbbb2d7182edaf34e66ae493dee5c8c",
+      "license_sha256": "a9d66f1d526df02e29dce73436d34e56e8632f46c275bbdffc70569e882f9f17"
     },
     {
       "name": "google-auth",
       "slug": "google-auth",
-      "version": ">=2.0.0 (optional/Dockerfile runtime)",
+      "version": "2.0.0",
       "category": "optional-runtime (gcp)",
       "spdx_license": "Apache-2.0",
       "upstream_source_url": "https://github.com/googleapis/google-auth-library-python",
@@ -161,12 +189,15 @@
       "modified_by_vendor": false,
       "modifications_repo_url": null,
       "license_file": "third_party/google-auth/LICENSE",
-      "metadata_file": "third_party/google-auth/METADATA.md"
+      "metadata_file": "third_party/google-auth/METADATA.md",
+      "source_download_url": "https://files.pythonhosted.org/packages/a9/0a/96f0691211d9293cdd29ade3fb844da92a56baae95dd9417e5ff5fbb6159/google-auth-2.0.0.tar.gz",
+      "source_sha256": "9e00c76e1bc7b1a7fe80472f1347f3802e4caa1fa53ba1f11b7af3772b484a82",
+      "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
     },
     {
       "name": "google-genai",
       "slug": "google-genai",
-      "version": ">=1.0.0 (optional runtime)",
+      "version": "1.0.0",
       "category": "optional-runtime (gcp)",
       "spdx_license": "Apache-2.0",
       "upstream_source_url": "https://github.com/googleapis/python-genai",
@@ -175,12 +206,15 @@
       "modified_by_vendor": false,
       "modifications_repo_url": null,
       "license_file": "third_party/google-genai/LICENSE",
-      "metadata_file": "third_party/google-genai/METADATA.md"
+      "metadata_file": "third_party/google-genai/METADATA.md",
+      "source_download_url": "https://files.pythonhosted.org/packages/2f/c3/fba38ba11a9b97b0a6ca6d46ec0dcd3c7bdf3ecf83eec6e6117ac25106c7/google_genai-1.0.0.tar.gz",
+      "source_sha256": "15712abb808f891a14eafc9edf21b8cf92ea952f627dd0e2e939657efd234acd",
+      "license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
     },
     {
       "name": "google-cloud-aiplatform (vertexai)",
       "slug": "google-cloud-aiplatform",
-      "version": ">=1.60.0 (optional runtime)",
+      "version": "1.60.0",
       "category": "optional-runtime (gcp)",
       "spdx_license": "Apache-2.0",
       "upstream_source_url": "https://github.com/googleapis/python-aiplatform",
@@ -189,12 +223,15 @@
       "modified_by_vendor": false,
       "modifications_repo_url": null,
       "license_file": "third_party/google-cloud-aiplatform/LICENSE",
-      "metadata_file": "third_party/google-cloud-aiplatform/METADATA.md"
+      "metadata_file": "third_party/google-cloud-aiplatform/METADATA.md",
+      "source_download_url": "https://files.pythonhosted.org/packages/db/57/41a6e447bb486c2da67629b5399be78952711d21a400b70a9208109c02a9/google-cloud-aiplatform-1.60.0.tar.gz",
+      "source_sha256": "782c7f1ec0e77a7c7daabef3b65bfd506ed2b4b1dc2186753c43cd6faf8dd04e",
+      "license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
     },
     {
       "name": "anthropic",
       "slug": "anthropic",
-      "version": ">=0.40.0 (optional runtime)",
+      "version": "0.40.0",
       "category": "optional-runtime (anthropic)",
       "spdx_license": "MIT",
       "upstream_source_url": "https://github.com/anthropics/anthropic-sdk-python",
@@ -203,12 +240,15 @@
       "modified_by_vendor": false,
       "modifications_repo_url": null,
       "license_file": "third_party/anthropic/LICENSE",
-      "metadata_file": "third_party/anthropic/METADATA.md"
+      "metadata_file": "third_party/anthropic/METADATA.md",
+      "source_download_url": "https://files.pythonhosted.org/packages/4d/d9/c39005f04c602607d68d48d1c917b35af8d16b687b7ca427ca787c39d8b9/anthropic-0.40.0.tar.gz",
+      "source_sha256": "3efeca6d9e97813f93ed34322c6c7ea2279bf0824cd0aa71b59ce222665e2b87",
+      "license_sha256": "8bf96984ff8bcfae7e48cae76a529e8a25317ba9e02abf7fd3cc64fdf95657a6"
     },
     {
       "name": "harbor",
       "slug": "harbor",
-      "version": ">=0.1.0 (optional runtime via uv)",
+      "version": "0.23.0",
       "category": "optional-runtime (harbor)",
       "spdx_license": "Apache-2.0",
       "upstream_source_url": "https://github.com/harbor-framework/harbor",
@@ -217,35 +257,144 @@
       "modified_by_vendor": false,
       "modifications_repo_url": null,
       "license_file": "third_party/harbor/LICENSE",
-      "metadata_file": "third_party/harbor/METADATA.md"
+      "metadata_file": "third_party/harbor/METADATA.md",
+      "source_download_url": "https://files.pythonhosted.org/packages/2a/3a/b05d0e8752d5d531e56fbb2955f0e656c0a9b5fbcd202dbad7313b29d4df/harbor-0.23.0.tar.gz",
+      "source_sha256": "a8b87e98db59877228bb36d2c24757cc422a3144ffaf31a1f88955c65c911e4d",
+      "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
     },
     {
-      "name": "Google Fonts: Roboto & Roboto Mono",
+      "name": "Roboto",
       "slug": "google-fonts-roboto",
-      "version": "Google Fonts CSS2 API",
+      "version": "91d5d3e5b81efa04a77925cc609fdcdd7ee663d1",
       "category": "frontend-font-asset",
-      "spdx_license": "Apache-2.0",
-      "upstream_source_url": "https://github.com/googlefonts/roboto-3",
+      "spdx_license": "OFL-1.1",
+      "upstream_source_url": "https://github.com/googlefonts/roboto-classic",
       "package_url": "https://fonts.google.com/specimen/Roboto",
       "vendored_source": false,
       "modified_by_vendor": false,
       "modifications_repo_url": null,
       "license_file": "third_party/google-fonts-roboto/LICENSE",
-      "metadata_file": "third_party/google-fonts-roboto/METADATA.md"
+      "metadata_file": "third_party/google-fonts-roboto/METADATA.md",
+      "source_download_url": "https://codeload.github.com/googlefonts/roboto-classic/zip/91d5d3e5b81efa04a77925cc609fdcdd7ee663d1",
+      "source_sha256": "5279dafc446a560a738b10dd40550ac8244bbb5ebd6eea1943bba0f38fbba998",
+      "license_sha256": "061402327a96aadb0bfb694a960ed289ecd38d383e396243831ab81feb109c41"
     },
     {
-      "name": "Google Fonts: Inter",
+      "name": "Inter",
       "slug": "google-fonts-inter",
-      "version": "Google Fonts CSS2 API",
+      "version": "66647c0bbbe41a850d79d9c76fb13add3378940f",
       "category": "frontend-font-asset",
       "spdx_license": "OFL-1.1",
-      "upstream_source_url": "https://github.com/rsms/inter",
+      "upstream_source_url": "https://github.com/googlefonts/inter",
       "package_url": "https://fonts.google.com/specimen/Inter",
       "vendored_source": false,
       "modified_by_vendor": false,
       "modifications_repo_url": null,
       "license_file": "third_party/google-fonts-inter/LICENSE",
-      "metadata_file": "third_party/google-fonts-inter/METADATA.md"
+      "metadata_file": "third_party/google-fonts-inter/METADATA.md",
+      "source_download_url": "https://codeload.github.com/googlefonts/inter/zip/66647c0bbbe41a850d79d9c76fb13add3378940f",
+      "source_sha256": "b315133bb13db9e947baea090971029e6965728f453c677aa325465625fb2eb4",
+      "license_sha256": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57"
+    },
+    {
+      "slug": "google-fonts-robotomono",
+      "name": "Roboto Mono",
+      "version": "111eb14e367888c9374da4da0b018e72cf8ac46d",
+      "category": "frontend-font-asset",
+      "upstream_source_url": "https://github.com/googlefonts/RobotoMono",
+      "spdx_license": "OFL-1.1",
+      "vendored_source": false,
+      "modified_by_vendor": false,
+      "modifications_repo_url": null,
+      "license_file": "third_party/google-fonts-robotomono/LICENSE",
+      "metadata_file": "third_party/google-fonts-robotomono/METADATA.md",
+      "package_url": "https://fonts.google.com/specimen/Roboto+Mono",
+      "source_download_url": "https://codeload.github.com/googlefonts/RobotoMono/zip/111eb14e367888c9374da4da0b018e72cf8ac46d",
+      "source_sha256": "69e4bb45e54d4062e29eeacf66c58163359719c72c0bf638195ac1dd047bb1fb",
+      "license_sha256": "50ab8dd54680d3473f649c9db86fece88434d097c7834475c1c72d2f8c429215"
+    },
+    {
+      "slug": "setuptools",
+      "name": "setuptools",
+      "version": "61.0.0",
+      "category": "build",
+      "upstream_source_url": "https://github.com/pypa/setuptools",
+      "spdx_license": "MIT",
+      "vendored_source": false,
+      "modified_by_vendor": false,
+      "modifications_repo_url": null,
+      "license_file": "third_party/setuptools/LICENSE",
+      "metadata_file": "third_party/setuptools/METADATA.md",
+      "package_url": "https://pypi.org/project/setuptools/",
+      "source_download_url": "https://files.pythonhosted.org/packages/cf/68/bc4babfa1f0853d9164ed8f9fc97e3cc8293fa6e77277fb1a72b4de75ba5/setuptools-61.0.0.tar.gz",
+      "source_sha256": "6221e37dc86fcdc9dad9d9eb2002e9f9798fe4aca1bf18f280e66e50c0eb7fca",
+      "license_sha256": "db3f0246b1f9278f15845b99fec478b8b506eb76487993722f8c6e254285faf8"
+    },
+    {
+      "slug": "pytest",
+      "name": "pytest",
+      "version": "7.0.0",
+      "category": "development",
+      "upstream_source_url": "https://github.com/pytest-dev/pytest",
+      "spdx_license": "MIT",
+      "vendored_source": false,
+      "modified_by_vendor": false,
+      "modifications_repo_url": null,
+      "license_file": "third_party/pytest/LICENSE",
+      "metadata_file": "third_party/pytest/METADATA.md",
+      "package_url": "https://pypi.org/project/pytest/",
+      "source_download_url": "https://files.pythonhosted.org/packages/68/89/31bf5c9b68f4a99e9c0bfd16131e9756f02b861466d96fae45a168751801/pytest-7.0.0.tar.gz",
+      "source_sha256": "dad48ffda394e5ad9aa3b7d7ddf339ed502e5e365b1350e0af65f4a602344b11",
+      "license_sha256": "ca836a5f9ecca3b2f350230faa20a48fb8b145653b5568d784862df864706b9b"
+    },
+    {
+      "slug": "google-generativeai",
+      "name": "google-generativeai",
+      "version": "0.8.5",
+      "category": "legacy optional import",
+      "upstream_source_url": "https://github.com/google-gemini/deprecated-generative-ai-python",
+      "spdx_license": "Apache-2.0",
+      "vendored_source": false,
+      "modified_by_vendor": false,
+      "modifications_repo_url": null,
+      "license_file": "third_party/google-generativeai/LICENSE",
+      "metadata_file": "third_party/google-generativeai/METADATA.md",
+      "package_url": "https://pypi.org/project/google-generativeai/",
+      "source_download_url": "https://codeload.github.com/google-gemini/deprecated-generative-ai-python/zip/refs/tags/v0.8.5",
+      "source_sha256": "23288fc5ce264dc00ab10b13d782075886bbea2ecaf3472af69ca7af25084188",
+      "license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
     }
-  ]
+  ],
+  "scope": "GitHub source only; external reference snapshots, not a lockfile or a resolved environment.",
+  "requirements": {
+    "build": [
+      "setuptools>=61.0"
+    ],
+    "runtime": [
+      "pydantic>=2.0.0",
+      "pyyaml>=6.0",
+      "rich>=13.0.0"
+    ],
+    "gcp": [
+      "google-auth>=2.0.0",
+      "google-genai>=1.0.0",
+      "google-cloud-aiplatform>=1.60.0"
+    ],
+    "anthropic": [
+      "anthropic>=0.40.0"
+    ],
+    "harbor": [
+      "harbor>=0.1.0"
+    ],
+    "all": [
+      "google-auth>=2.0.0",
+      "google-genai>=1.0.0",
+      "google-cloud-aiplatform>=1.60.0",
+      "anthropic>=0.40.0",
+      "harbor>=0.1.0"
+    ],
+    "dev": [
+      "pytest>=7.0.0"
+    ]
+  }
 }

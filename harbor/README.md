@@ -35,7 +35,7 @@ The Harbor MCP server (`https://docs.harborframework.com/mcp`, Streamable HTTP t
 - [`configs/mcp_config.json`](../configs/mcp_config.json)
 - [`.agents/mcp_config.json`](../.agents/mcp_config.json)
 - [`jetski.json`](../jetski.json)
-- `~/.gemini/config/mcp_config.json` (with the official [`harborframework`](file:///Users/wagnerthomas/.gemini/config/skills/harborframework/SKILL.md) skill installed in `~/.gemini/config/skills/harborframework/SKILL.md`)
+- `~/.gemini/config/mcp_config.json` (with the official `harborframework` skill installed in `~/.gemini/config/skills/harborframework/SKILL.md`)
 
 ---
 

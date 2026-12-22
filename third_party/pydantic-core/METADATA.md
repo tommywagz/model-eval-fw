@@ -1,9 +1,7 @@
 # pydantic_core
 
-- **Version (audited)**: `2.46.5`
-- **Dependency Category**: `transitive (pydantic)`
-- **License (SPDX)**: `MIT`
-- **Pristine Upstream Source**: https://github.com/pydantic/pydantic-core
-- **Package Distribution URL**: https://pypi.org/project/pydantic-core/
-- **Modified by Vendor**: No (consumed unmodified via standard Python package installation)
-- **License File**: [`LICENSE`](./LICENSE)
+- Reference: `2.46.5` (transitive (pydantic))
+- [Upstream](https://github.com/pydantic/pydantic-core) · [Distribution](https://pypi.org/project/pydantic-core/) · [Pristine download](https://files.pythonhosted.org/packages/af/f9/8a06bea35ef8daf588f707784c973a7046e0034c8d8cfb08828eeffb8b75/pydantic_core-2.46.5.tar.gz)
+- Archive SHA-256: `10416c15b8839ecc4ef4d0885da76da6fd0f67333a0eb8aff6d93c4b8f2910fc`
+- License: [MIT](LICENSE)
+- External, unmodified. No modification repository applies.

@@ -1,9 +1,7 @@
 # Pygments
 
-- **Version (audited)**: `2.21.0`
-- **Dependency Category**: `transitive (rich)`
-- **License (SPDX)**: `BSD-2-Clause`
-- **Pristine Upstream Source**: https://github.com/pygments/pygments
-- **Package Distribution URL**: https://pypi.org/project/Pygments/
-- **Modified by Vendor**: No (consumed unmodified via standard Python package installation)
-- **License File**: [`LICENSE`](./LICENSE)
+- Reference: `2.21.0` (transitive (rich))
+- [Upstream](https://github.com/pygments/pygments) · [Distribution](https://pypi.org/project/pygments/) · [Pristine download](https://files.pythonhosted.org/packages/49/2e/ced460408999b33da6b31b0021b0f37d329e202d4169aeb164493778f25b/pygments-2.21.0.tar.gz)
+- Archive SHA-256: `610ca751c9bc2492b38eb9a38a7fbc93edbbb2d7182edaf34e66ae493dee5c8c`
+- License: [BSD-2-Clause](LICENSE)
+- External, unmodified. No modification repository applies.
