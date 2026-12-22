@@ -147,9 +147,11 @@ def history_checks():
             yield f'Publication blocked: review sensitive filename in Git history: {path}'
 
 
-def check(write=False):
-    raw = subprocess.check_output(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'])
-    files = {Path(p) for p in raw.decode().split('\0') if p}
+def check(write=False, *, files=None):
+    # Export validation supplies the exact files of a Git-free snapshot.
+    if files is None:
+        raw = subprocess.check_output(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'])
+        files = {Path(p) for p in raw.decode().split('\0') if p}
     for name in ('LICENSE', 'NOTICE', 'README.md', 'CONTRIBUTING.md', 'SECURITY.md'):
         if not Path(name).is_file() or not Path(name).stat().st_size:
             yield f'{name}: missing release document'
@@ -172,7 +174,7 @@ def check(write=False):
         text = path.read_text()
         if code and not header_ok(path, text):
             yield f'{path}: missing leading Apache copyright block or preservation marker'
-        if path.resolve() != Path(__file__).resolve() and BUILD.search(text):
+        if path != Path('scripts/check_oss_compliance.py') and BUILD.search(text):
             yield f'{path}: prohibited flag or new frontend build step; review output notices'
     data = json.loads(MANIFEST.read_text())
     errors = list(inventory(data, files))

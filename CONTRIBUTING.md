@@ -40,3 +40,28 @@ snapshot for secrets, private identifiers and confidential material. Obtain rele
 approval from the Google sponsor before publishing. Require the `source-compliance`
 status check and CLA verification in the destination repository. Reassess notices
 and actual resolved dependencies before distributing binaries or containers.
+
+### Export a history-free handoff
+
+Use Python 3.11+ from a clean checkout after reviewing and committing the intended
+source. Use a new directory outside the repository, with an existing parent:
+
+```bash
+python3 scripts/export_google_release.py ../devbench-delivery
+python3 scripts/export_google_release.py --verify ../devbench-delivery
+```
+
+The exporter reads regular files from the current commit, not the working tree.
+It omits local agent tooling (including the optional token overlay), Jetski config,
+caches and run outputs. It refuses unknown roots, unsupported types, links and
+submodules. New release paths may require policy review. It validates the actual
+snapshot against the licensing checks without importing any Git history.
+
+Keep `delivery-manifest.json` private as the handoff record (source commit, file
+modes and SHA-256 hashes). Save the printed manifest hash separately in trusted
+review records; compare it again at handoff. Verification checks against that
+manifest, not a signature. Review the content for secrets and internal identifiers;
+path filtering is not a secret scanner. After approval copy **only the contents of
+`source/`**, including dotfiles, into the new repository, preserving permissions.
+Run the release check above after its initial commit. No export command pushes,
+initializes a destination repository, or modifies the original history.
